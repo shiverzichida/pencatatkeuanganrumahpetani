@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { formatRupiah, formatDateIndo } from "@/lib/utils";
-import { Search, Filter, Trash2, Edit3, ExternalLink, Calendar, Store, Tag, Clock, CheckCircle, Printer, ArrowUpDown } from "lucide-react";
+import { Search, Filter, Trash2, Edit3, ExternalLink, Calendar, Store, Tag, Clock, CheckCircle, Printer, ArrowUpDown, Package, X } from "lucide-react";
 import { ExpenseItem } from "@/types/expense";
 import { ReceiptModal } from "./ReceiptModal";
 
@@ -35,11 +35,14 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
     .filter((e) => e.paymentStatus === "Bon / Tempo")
     .reduce((sum, e) => sum + (Number(e.totalPrice) || 0), 0);
 
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+  const isFiltered = normalizedQuery !== "" || selectedCategory !== "ALL" || selectedStatus !== "ALL";
+
   const filteredExpenses = expenses.filter((item) => {
     const matchSearch =
-      item.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.vendor?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.notes?.toLowerCase().includes(searchTerm.toLowerCase());
+      item.itemName.toLowerCase().includes(normalizedQuery) ||
+      item.vendor?.toLowerCase().includes(normalizedQuery) ||
+      item.notes?.toLowerCase().includes(normalizedQuery);
     const matchCategory = selectedCategory === "ALL" || item.category === selectedCategory;
     const matchStatus =
       selectedStatus === "ALL" ||
@@ -59,6 +62,28 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
       ? (b.id || "").localeCompare(a.id || "")
       : (a.id || "").localeCompare(b.id || "");
   });
+
+  const filteredTotalSpent = sortedExpenses.reduce(
+    (sum, item) => sum + (Number(item.totalPrice) || 0),
+    0
+  );
+
+  const filteredUnitTotals = Object.values(
+    sortedExpenses.reduce<Record<string, { unit: string; qty: number }>>((acc, item) => {
+      const qty = Number(item.qty) || 0;
+      if (qty <= 0) return acc;
+      const rawUnit = (item.unit || "pcs").trim() || "pcs";
+      const key = rawUnit.toLowerCase();
+      if (!acc[key]) {
+        acc[key] = { unit: key, qty: 0 };
+      }
+      acc[key].qty += qty;
+      return acc;
+    }, {})
+  ).sort((a, b) => b.qty - a.qty);
+
+  const formatQty = (value: number) =>
+    new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
 
   return (
     <div className="space-y-3">
@@ -94,8 +119,19 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
               placeholder="Cari barang, toko, catatan..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full text-xs pl-9 pr-3 py-2 glass-input rounded-xl focus:outline-none placeholder:text-slate-500"
+              className="w-full text-xs pl-9 pr-8 py-2 glass-input rounded-xl focus:outline-none placeholder:text-slate-500"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Hapus pencarian"
+                title="Hapus pencarian"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
@@ -133,6 +169,47 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
             </select>
           </div>
         </div>
+
+        {/* Summary Bar saat Search / Filter aktif */}
+        {isFiltered && sortedExpenses.length > 0 && (
+          <div className="px-3.5 sm:px-4 py-2.5 border-b border-white/10 bg-slate-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap text-xs">
+              <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                {normalizedQuery ? (
+                  <>
+                    Hasil <span className="text-white font-bold">&ldquo;{searchTerm.trim()}&rdquo;</span>
+                  </>
+                ) : (
+                  "Ringkasan Filter"
+                )}
+                <span className="text-slate-400 font-normal">({sortedExpenses.length} transaksi)</span>
+              </span>
+
+              {filteredUnitTotals.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-slate-500">•</span>
+                  <span className="text-slate-400">Jumlah:</span>
+                  {filteredUnitTotals.map((u) => (
+                    <span
+                      key={u.unit}
+                      className="px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300 border border-emerald-500/30 font-bold text-[11px]"
+                    >
+                      {formatQty(u.qty)} {u.unit}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between sm:justify-end gap-2 text-xs shrink-0">
+              <span className="text-slate-400">Total Dibelanjakan:</span>
+              <span className="text-sm sm:text-base font-black font-mono tabular-nums text-emerald-400">
+                {formatRupiah(filteredTotalSpent)}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* List Item */}
         {sortedExpenses.length === 0 ? (
