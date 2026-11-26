@@ -97,9 +97,17 @@ export const formatDateForInput = (dStr?: string): string => {
     let month = slashParts[1];
     const year = slashParts[2].length === 2 ? `20${slashParts[2]}` : slashParts[2];
     const months = ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"];
+    const enMonths: Record<string, string> = {
+      may: "05",
+      aug: "08",
+      oct: "10",
+      dec: "12",
+    };
     const idx = months.findIndex((m) => month.toLowerCase().startsWith(m));
     if (idx !== -1) {
       month = String(idx + 1).padStart(2, "0");
+    } else if (enMonths[month.toLowerCase().slice(0, 3)]) {
+      month = enMonths[month.toLowerCase().slice(0, 3)];
     } else if (!isNaN(Number(month))) {
       month = String(Number(month)).padStart(2, "0");
     }
@@ -120,6 +128,113 @@ export const formatDateForInput = (dStr?: string): string => {
   }
 
   return "";
+};
+
+/**
+ * Mengembalikan tanggal hari ini sesuai waktu lokal perangkat dalam format YYYY-MM-DD.
+ */
+export const getTodayDateInput = (now: Date = new Date()): string => {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+/**
+ * Menormalkan string tanggal menjadi kunci harian "YYYY-MM-DD" atau "unknown".
+ */
+export const getDateKey = (dStr?: string): string => {
+  const formatted = formatDateForInput(dStr);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+    return formatted;
+  }
+  return "unknown";
+};
+
+/**
+ * Mem-parse kunci "YYYY-MM-DD" menjadi Date lokal tanpa pergeseran zona waktu UTC.
+ */
+export const parseLocalDateKey = (dateKey: string): Date | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+};
+
+export interface DayGroupMeta {
+  dayNumber: string;
+  weekday: string;
+  monthYear: string;
+  relativeLabel: "Hari ini" | "Kemarin" | null;
+  fullLabel: string;
+}
+
+/**
+ * Menghasilkan label ringkas untuk header pengelompokan transaksi harian (ala Money Lover).
+ */
+export const formatDayGroupMeta = (
+  dateKey: string,
+  todayKey?: string
+): DayGroupMeta => {
+  const date = parseLocalDateKey(dateKey);
+  if (!date) {
+    return {
+      dayNumber: "--",
+      weekday: "Tanggal Tidak Diketahui",
+      monthYear: "",
+      relativeLabel: null,
+      fullLabel: "Tanggal Tidak Diketahui",
+    };
+  }
+
+  const dayNumber = String(date.getDate()).padStart(2, "0");
+  const weekdayRaw = new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(date);
+  const weekday = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+  const monthYear = new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+  }).format(date);
+
+  let relativeLabel: "Hari ini" | "Kemarin" | null = null;
+  if (todayKey) {
+    const todayDate = parseLocalDateKey(todayKey);
+    if (todayDate) {
+      if (dateKey === todayKey) {
+        relativeLabel = "Hari ini";
+      } else {
+        const yesterday = new Date(
+          todayDate.getFullYear(),
+          todayDate.getMonth(),
+          todayDate.getDate() - 1
+        );
+        if (
+          date.getFullYear() === yesterday.getFullYear() &&
+          date.getMonth() === yesterday.getMonth() &&
+          date.getDate() === yesterday.getDate()
+        ) {
+          relativeLabel = "Kemarin";
+        }
+      }
+    }
+  }
+
+  return {
+    dayNumber,
+    weekday,
+    monthYear,
+    relativeLabel,
+    fullLabel: `${weekday}, ${date.getDate()} ${monthYear}`,
+  };
 };
 
 export function angkaTerbilang(nilai: number): string {

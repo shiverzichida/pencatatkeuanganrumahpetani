@@ -1,3 +1,5 @@
+import { CATEGORIES } from "@/types/expense";
+
 // Smart parser for Indonesian construction expense quick text / voice input
 // Example input: "cerucuk 8 meter 100 pcs @60rb" -> itemName: "cerucuk 8 meter", qty: 100, unit: "pcs", unitPrice: 60000
 
@@ -8,6 +10,63 @@ export interface ParsedQuickExpense {
   unitPrice: number;
   totalPrice: number;
   suggestedCategory?: string;
+}
+
+/**
+ * Menyarankan kategori pos biaya berdasarkan kata kunci pada nama item.
+ */
+export function suggestCategoryForItem(
+  itemName: string,
+  availableCategories?: string[]
+): string | undefined {
+  const lowerItem = (itemName || "").toLowerCase();
+  if (!lowerItem.trim()) return undefined;
+
+  let matched: string | undefined;
+
+  if (/borongan|upah mingguan|\bpekan\b/i.test(lowerItem)) {
+    matched = CATEGORIES[0]; // Jasa Tukang Borongan
+  } else if (/tukang|kuli|gaji|ongkos|mandor|harian|kenek/i.test(lowerItem)) {
+    matched = CATEGORIES[1]; // Jasa Tukang Lainnya
+  } else if (/\bdak\b|bondek|wiremesh|cor dak|readymix|ready mix|balok lantai|plat lantai/i.test(lowerItem)) {
+    matched = CATEGORIES[3]; // Material Struktur Atas & Dak Beton
+  } else if (
+    /cerucuk|pondasi|semen|pasir|batu|besi|split|kerikil|tanah|\bcor\b|begel|paku|kawat bendrat|bendrat/i.test(
+      lowerItem
+    )
+  ) {
+    matched = CATEGORIES[2]; // Material Struktur Bawah & Pondasi
+  } else if (/hebel|bata|batako|mortar|plester|perekat|acian|kalsiboard|partisi/i.test(lowerItem)) {
+    matched = CATEGORIES[4]; // Material Pasangan Dinding & Partisi
+  } else if (
+    /baja ringan|genteng|spandek|talang|reng|kanal|atap|plafon|plafond|gypsum|hollow/i.test(lowerItem)
+  ) {
+    matched = CATEGORIES[5]; // Material Rangka Atap & Plafond
+  } else if (
+    /keramik|granit|\bcat\b|kuas|roller|plamir|thinner|\bnat\b|pelapis|waterproof|no drop/i.test(lowerItem)
+  ) {
+    matched = CATEGORIES[6]; // Lantai Granit, Keramik & Cat
+  } else if (
+    /pipa|pvc|kabel|stop kontak|saklar|lampu|fitting|tandon|toren|pintu|jendela|kusen|sanitair|toilet|closet|kloset|kran|keran|wastafel|shower|mcb|panel listrik/i.test(
+      lowerItem
+    )
+  ) {
+    matched = CATEGORIES[7]; // Kusen Pintu/Jendela, Sanitair & MEP
+  } else if (
+    /sewa|molen|angkut|ongkir|konsumsi|makan|minum|kopi|\bes\b|rokok|bensin|solar|terpal|token|listrik|\bair\b|galon/i.test(
+      lowerItem
+    )
+  ) {
+    matched = CATEGORIES[8]; // Operasional & Tak Terduga
+  }
+
+  if (!matched) return undefined;
+  if (availableCategories && availableCategories.length > 0) {
+    return availableCategories.find(
+      (c) => c.toLocaleLowerCase("id-ID") === matched!.toLocaleLowerCase("id-ID")
+    );
+  }
+  return matched;
 }
 
 export function parseQuickExpense(text: string): ParsedQuickExpense | null {
@@ -101,28 +160,7 @@ export function parseQuickExpense(text: string): ParsedQuickExpense | null {
   if (!result) return null;
 
   // Determine suggested category based on item name keywords
-  let suggestedCategory: string | undefined = undefined;
-  const lowerItem = result.itemName.toLowerCase();
-
-  if (
-    /cerucuk|pondasi|semen|pasir|batu|besi|wiremesh|split|kerikil|tanah|cor|begel|paku/i.test(
-      lowerItem
-    )
-  ) {
-    suggestedCategory = "Material Struktur Bawah & Pondasi";
-  } else if (/hebel|bata|mortar|plester|perekat|acian/i.test(lowerItem)) {
-    suggestedCategory = "Material Dinding & Pasangan Bata";
-  } else if (/baja ringan|genteng|spandek|talang|reng|kanal|atap|plafon|gypsum/i.test(lowerItem)) {
-    suggestedCategory = "Material Atap & Plafon";
-  } else if (/pipa|pvc|kabel|stop kontak|saklar|lampu|fitting|tandon|toren/i.test(lowerItem)) {
-    suggestedCategory = "Material Mekanikal & Elektrikal";
-  } else if (/keramik|granit|cat|pintu|jendela|kusen|sanitair|toilet|closet|kran/i.test(lowerItem)) {
-    suggestedCategory = "Material Finishing & Cat";
-  } else if (/tukang|kuli|gaji|ongkos|borongan|mandor/i.test(lowerItem)) {
-    suggestedCategory = "Upah Tukang & Tenaga Kerja";
-  } else if (/sewa|molen|angkut|konsumsi|makan|es|rokok|bensin|solar|terpal/i.test(lowerItem)) {
-    suggestedCategory = "Operasional Lapangan & Logistik";
-  }
+  const suggestedCategory = suggestCategoryForItem(result.itemName);
 
   return {
     ...result,

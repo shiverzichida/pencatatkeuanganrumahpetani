@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   PlusCircle,
   Edit3,
@@ -8,7 +8,7 @@ import {
   Store,
   Calendar,
   FileText,
-  Image,
+  Image as ImageIcon,
   Check,
   X,
   Mic,
@@ -17,10 +17,12 @@ import {
   Sparkles,
   CornerDownLeft,
   Users,
+  MessageSquareText,
+  AlertCircle,
 } from "lucide-react";
 import { CATEGORIES, ExpenseItem, LaborDetails } from "@/types/expense";
 import { parseQuickExpense, ParsedQuickExpense } from "@/lib/quickParser";
-import { formatRupiah, formatDateForInput } from "@/lib/utils";
+import { formatRupiah, formatDateForInput, getTodayDateInput } from "@/lib/utils";
 
 const DEFAULT_UNITS = [
   "pcs",
@@ -38,21 +40,29 @@ const DEFAULT_UNITS = [
   "ls",
 ] as const;
 
+export interface ExpenseFormPrefill {
+  date?: string;
+  category?: string;
+  itemName?: string;
+  qty?: number;
+  unit?: string;
+  unitPrice?: number;
+  vendor?: string;
+  paymentStatus?: "Lunas" | "Bon / Tempo";
+  notes?: string;
+  weekNo?: number;
+  nonce?: number;
+}
+
 interface ExpenseFormProps {
   onAddExpense: (expense: Omit<ExpenseItem, "id" | "createdAt">) => Promise<void>;
   onUpdateExpense: (expense: ExpenseItem) => Promise<void>;
   editingExpense: ExpenseItem | null;
   onCancelEdit: () => void;
   onOpenCalculator: () => void;
-  prefillData?: {
-    category?: string;
-    itemName?: string;
-    qty?: number;
-    unit?: string;
-    unitPrice?: number;
-    notes?: string;
-    weekNo?: number;
-  } | null;
+  onOpenWhatsAppImport?: () => void;
+  onClearPrefill?: () => void;
+  prefillData?: ExpenseFormPrefill | null;
   isLoading: boolean;
   categories: string[];
 }
@@ -63,12 +73,14 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   editingExpense,
   onCancelEdit,
   onOpenCalculator,
+  onOpenWhatsAppImport,
+  onClearPrefill,
   prefillData,
   isLoading,
   categories,
 }) => {
   const [date, setDate] = useState<string>("");
-  const [category, setCategory] = useState<string>(categories?.[0] || CATEGORIES[0]);
+  const [category, setCategory] = useState<string>("");
   const [itemName, setItemName] = useState<string>("");
   const [qty, setQty] = useState<number>(1);
   const [unit, setUnit] = useState<string>("pcs");
@@ -80,7 +92,10 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   const [receiptUrl, setReceiptUrl] = useState<string>("");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<boolean>(false);
+  const [formError, setFormError] = useState<string>("");
   const [isListening, setIsListening] = useState<boolean>(false);
+
+  const categorySelectRef = useRef<HTMLSelectElement>(null);
 
   // Khusus Upah Tukang (Pekan ke-X, Tanggal A sd B, Pekerja x Gaji)
   const [isLaborMode, setIsLaborMode] = useState<boolean>(false);
@@ -106,7 +121,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
     setQty(workers);
     setUnit("pekerja");
     setUnitPrice(rate);
-    setItemName(`Upah tenaga kerja pembangunan rumah`);
+    setItemName("Upah tenaga kerja pembangunan rumah");
 
     let periodStr = "";
     if (start && end) {
@@ -129,6 +144,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   };
 
   const handleCategoryChange = (newCat: string) => {
+    setFormError("");
     setCategory(newCat);
     if (newCat === "Jasa Tukang Borongan") {
       setIsLaborMode(true);
@@ -150,66 +166,87 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   };
 
   useEffect(() => {
-    if (editingExpense) {
-      setDate(formatDateForInput(editingExpense.date) || new Date().toISOString().split("T")[0]);
-      setCategory(editingExpense.category || (categories && categories[0]) || CATEGORIES[0]);
-      setItemName(editingExpense.itemName || "");
-      setQty(Number(editingExpense.qty) || 1);
-      setUnit(editingExpense.unit || "pcs");
-      setIsCustomUnit(false);
-      setUnitPrice(Number(editingExpense.unitPrice) || 0);
-      setPaymentStatus(editingExpense.paymentStatus || "Lunas");
-      setVendor(editingExpense.vendor || "");
-      setNotes(editingExpense.notes || "");
-      setReceiptUrl(editingExpense.receiptUrl || "");
-      setPreviewImage(editingExpense.receiptUrl || null);
+    const timer = window.setTimeout(() => {
+      if (editingExpense) {
+        setDate(formatDateForInput(editingExpense.date) || getTodayDateInput());
+        setCategory(editingExpense.category || "");
+        setItemName(editingExpense.itemName || "");
+        setQty(Number(editingExpense.qty) || 1);
+        setUnit(editingExpense.unit || "pcs");
+        setIsCustomUnit(false);
+        setUnitPrice(Number(editingExpense.unitPrice) || 0);
+        setPaymentStatus(editingExpense.paymentStatus || "Lunas");
+        setVendor(editingExpense.vendor || "");
+        setNotes(editingExpense.notes || "");
+        setReceiptUrl(editingExpense.receiptUrl || "");
+        setPreviewImage(editingExpense.receiptUrl || null);
+        setFormError("");
 
-      if (editingExpense.laborDetails || editingExpense.category === "Jasa Tukang Borongan") {
-        setIsLaborMode(true);
-        if (editingExpense.laborDetails) {
-          setLaborWeekNo(editingExpense.laborDetails.weekNo || 1);
-          setLaborStartDate(formatDateForInput(editingExpense.laborDetails.startDate) || "");
-          setLaborEndDate(formatDateForInput(editingExpense.laborDetails.endDate) || "");
-          setLaborWorkerCount(Number(editingExpense.laborDetails.workerCount) || Number(editingExpense.qty) || 3);
-          setLaborRatePerWorker(Number(editingExpense.laborDetails.ratePerWorker) || Number(editingExpense.unitPrice) || 1000000);
+        if (editingExpense.laborDetails || editingExpense.category === "Jasa Tukang Borongan") {
+          setIsLaborMode(true);
+          if (editingExpense.laborDetails) {
+            setLaborWeekNo(editingExpense.laborDetails.weekNo || 1);
+            setLaborStartDate(formatDateForInput(editingExpense.laborDetails.startDate) || "");
+            setLaborEndDate(formatDateForInput(editingExpense.laborDetails.endDate) || "");
+            setLaborWorkerCount(Number(editingExpense.laborDetails.workerCount) || Number(editingExpense.qty) || 3);
+            setLaborRatePerWorker(Number(editingExpense.laborDetails.ratePerWorker) || Number(editingExpense.unitPrice) || 1000000);
+          }
+        } else {
+          setIsLaborMode(false);
         }
       } else {
+        setDate(getTodayDateInput());
+        setCategory("");
+        setItemName("");
+        setQty(1);
+        setUnit("pcs");
+        setIsCustomUnit(false);
+        setUnitPrice(0);
+        setPaymentStatus("Lunas");
+        setVendor("");
+        setNotes("");
+        setReceiptUrl("");
+        setPreviewImage(null);
         setIsLaborMode(false);
+        setFormError("");
       }
-    } else {
-      setDate(new Date().toISOString().split("T")[0]);
-      setCategory((categories && categories[0]) || CATEGORIES[0]);
-      setItemName("");
-      setQty(1);
-      setUnit("pcs");
-      setIsCustomUnit(false);
-      setUnitPrice(0);
-      setPaymentStatus("Lunas");
-      setVendor("");
-      setNotes("");
-      setReceiptUrl("");
-      setPreviewImage(null);
-      setIsLaborMode(false);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [editingExpense]);
 
   useEffect(() => {
-    if (prefillData) {
-      if (prefillData.category) {
+    if (!prefillData) return;
+    const timer = window.setTimeout(() => {
+      if (prefillData.date) {
+        setDate(formatDateForInput(prefillData.date) || getTodayDateInput());
+      }
+      if (prefillData.category && prefillData.category.trim()) {
         setCategory(prefillData.category);
         if (prefillData.category === "Jasa Tukang Borongan") {
           setIsLaborMode(true);
           const w = prefillData.weekNo || 1;
           setLaborWeekNo(w);
-          if (!vendor) setVendor("Mandor / Kepala Tukang");
+          if (!prefillData.vendor) setVendor("Mandor / Kepala Tukang");
+        } else {
+          setIsLaborMode(false);
         }
+      } else {
+        setCategory("");
+        setIsLaborMode(false);
       }
-      if (prefillData.itemName) setItemName(prefillData.itemName);
+      if (prefillData.itemName !== undefined) setItemName(prefillData.itemName);
       if (prefillData.qty !== undefined) setQty(prefillData.qty);
-      if (prefillData.unit) setUnit(prefillData.unit);
+      if (prefillData.unit !== undefined) {
+        setUnit(prefillData.unit);
+        setIsCustomUnit(false);
+      }
       if (prefillData.unitPrice !== undefined) setUnitPrice(prefillData.unitPrice);
-      if (prefillData.notes) setNotes(prefillData.notes);
-    }
+      if (prefillData.vendor !== undefined) setVendor(prefillData.vendor);
+      if (prefillData.paymentStatus !== undefined) setPaymentStatus(prefillData.paymentStatus);
+      if (prefillData.notes !== undefined) setNotes(prefillData.notes);
+      setFormError("");
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [prefillData]);
 
   const calculatedTotal = qty * unitPrice;
@@ -221,19 +258,19 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
     setItemName(parsed.itemName);
     setQty(parsed.qty);
     setUnit(parsed.unit);
+    setIsCustomUnit(false);
     setUnitPrice(parsed.unitPrice);
-    if (parsed.suggestedCategory) {
-      setCategory(parsed.suggestedCategory);
-    }
+    setFormError("");
   };
 
   // Fitur #7: Voice-to-Text Input (SpeechRecognition API)
   const handleVoiceInput = () => {
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert("Browser Anda belum mendukung input suara. Gunakan Google Chrome atau browser modern di HP.");
+      setFormError("Browser Anda belum mendukung input suara. Gunakan Google Chrome atau browser modern di HP.");
       return;
     }
 
@@ -243,7 +280,16 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
     }
 
     try {
-      const recognition = new SpeechRecognition();
+      const recognition = new SpeechRecognition() as {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onstart: () => void;
+        onresult: (event: { results: { [key: number]: { [key: number]: { transcript: string } } } }) => void;
+        onerror: (event: { error: unknown }) => void;
+        onend: () => void;
+        start: () => void;
+      };
       recognition.lang = "id-ID";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
@@ -252,7 +298,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         setIsListening(true);
       };
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
         const fullText = (itemName ? `${itemName} ${transcript}` : transcript).trim();
         const parsed = parseQuickExpense(fullText);
@@ -264,7 +310,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         setIsListening(false);
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event) => {
         console.error("Speech recognition error", event.error);
         setIsListening(false);
       };
@@ -284,7 +330,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) {
-        alert("Ukuran foto maksimal 2MB agar hemat penyimpanan.");
+        setFormError("Ukuran foto maksimal 2MB agar hemat penyimpanan.");
         return;
       }
       const reader = new FileReader();
@@ -292,6 +338,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         const base64 = reader.result as string;
         setReceiptUrl(base64);
         setPreviewImage(base64);
+        setFormError("");
       };
       reader.readAsDataURL(file);
     }
@@ -299,10 +346,16 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!itemName.trim()) {
-      alert("Mohon isi nama barang atau uraian transaksi!");
+    if (!category.trim()) {
+      setFormError("Pilih kategori pos biaya terlebih dahulu.");
+      categorySelectRef.current?.focus();
       return;
     }
+    if (!itemName.trim()) {
+      setFormError("Isi nama barang atau uraian transaksi terlebih dahulu.");
+      return;
+    }
+    setFormError("");
 
     const laborData: LaborDetails | undefined = isLaborMode
       ? {
@@ -319,7 +372,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         ...editingExpense,
         date,
         category,
-        itemName,
+        itemName: itemName.trim(),
         qty,
         unit,
         unitPrice,
@@ -335,7 +388,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
       await onAddExpense({
         date,
         category,
-        itemName,
+        itemName: itemName.trim(),
         qty,
         unit,
         unitPrice,
@@ -346,18 +399,26 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         receiptUrl,
         laborDetails: laborData,
       });
+      setCategory("");
+      setIsLaborMode(false);
       setItemName("");
+      setQty(1);
+      setUnit("pcs");
+      setIsCustomUnit(false);
+      setUnitPrice(0);
+      setPaymentStatus("Lunas");
       setVendor("");
       setNotes("");
       setReceiptUrl("");
       setPreviewImage(null);
+      onClearPrefill?.();
     }
 
     setSuccessMsg(true);
     if (typeof navigator !== "undefined" && navigator.vibrate) {
       try {
         navigator.vibrate(50);
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
@@ -368,7 +429,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
     <div className="glass-panel rounded-2xl overflow-hidden border border-white/10 shadow-xl transition-all">
       {/* Form Header */}
       <div
-        className={`p-4 sm:p-5 flex items-center justify-between border-b transition-colors ${
+        className={`p-4 sm:p-5 flex items-center justify-between gap-2 flex-wrap border-b transition-colors ${
           editingExpense
             ? "bg-amber-500/10 border-amber-500/20 text-amber-200"
             : "bg-emerald-500/10 border-emerald-500/20 text-emerald-200"
@@ -395,12 +456,24 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {onOpenWhatsAppImport && !editingExpense && (
+            <button
+              type="button"
+              onClick={onOpenWhatsAppImport}
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 px-2.5 py-2 min-h-10 rounded-xl flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+              title="Ubah Percakapan WhatsApp ke Transaksi"
+            >
+              <MessageSquareText className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Impor WA</span>
+            </button>
+          )}
+
           {/* Fitur #2: Quick Material Calculator Trigger */}
           <button
             type="button"
             onClick={onOpenCalculator}
-            className="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+            className="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 px-2.5 py-2 min-h-10 rounded-xl flex items-center gap-1 font-semibold transition-colors cursor-pointer"
             title="Kalkulator Estimasi Bahan"
           >
             <Calculator className="w-3.5 h-3.5 text-emerald-400" />
@@ -411,7 +484,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
             <button
               type="button"
               onClick={onCancelEdit}
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-xl flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 py-2 min-h-10 rounded-xl flex items-center gap-1 font-semibold transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" /> Batal
             </button>
@@ -425,14 +498,15 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-5 space-y-3.5">
         {/* Row 1: Tanggal & Kategori */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
+            <label htmlFor="expense-date" className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
               <Calendar className="w-3 h-3 text-emerald-400" /> Tanggal Transaksi
             </label>
             <input
+              id="expense-date"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -442,14 +516,22 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
-              <FileText className="w-3 h-3 text-emerald-400" /> Kategori Pos Biaya
+            <label htmlFor="expense-category" className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
+              <FileText className="w-3 h-3 text-emerald-400" /> Kategori Pos Biaya <span className="text-rose-400">*</span>
             </label>
             <select
+              ref={categorySelectRef}
+              id="expense-category"
               value={category}
               onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full text-xs sm:text-sm glass-input rounded-xl px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white bg-slate-900"
+              required
+              className={`w-full text-xs sm:text-sm glass-input rounded-xl px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 bg-slate-900 ${
+                category ? "text-white" : "text-slate-400"
+              }`}
             >
+              <option value="" className="bg-slate-900 text-slate-400">
+                -- Pilih Kategori --
+              </option>
               {Array.from(new Set([...(categories && categories.length > 0 ? categories : CATEGORIES), ...(category ? [category] : [])]))
                 .sort((a, b) => a.localeCompare(b, "id-ID"))
                 .map((cat) => (
@@ -466,7 +548,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           <div className="bg-[#0c1324] border border-amber-500/40 rounded-2xl p-3.5 sm:p-4 space-y-3 animate-in fade-in duration-200 shadow-lg">
             <div className="flex items-center justify-between border-b border-white/5 pb-2">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span className="w-2 h-2 rounded-full bg-amber-400"></span>
                 <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-amber-400" /> Rincian Gaji / Upah Mingguan Tukang
                 </h4>
@@ -557,7 +639,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         {/* Row 2: Uraian Barang + Voice-to-Text Button + Quick NLP Parser */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-semibold text-slate-200">
+            <label htmlFor="expense-item-name" className="block text-xs font-semibold text-slate-200">
               Uraian Barang / Item Pengeluaran <span className="text-rose-400">*</span>
             </label>
             {/* Fitur #7: Voice Button */}
@@ -583,10 +665,14 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           </div>
 
           <input
+            id="expense-item-name"
             type="text"
             placeholder="Ketik langsung: cerucuk 8 meter 100 pcs @60rb..."
             value={itemName}
-            onChange={(e) => setItemName(e.target.value)}
+            onChange={(e) => {
+              setItemName(e.target.value);
+              if (formError) setFormError("");
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && quickDetected && !editingExpense) {
                 e.preventDefault();
@@ -606,7 +692,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           {quickDetected && (
             <div className="mt-2 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs animate-in fade-in duration-150">
               <div className="flex items-center gap-2 text-emerald-300 min-w-0">
-                <Sparkles className="w-4 h-4 text-emerald-400 flex-shrink-0 animate-pulse" />
+                <Sparkles className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                 <div className="truncate">
                   <span className="text-[10px] text-slate-400 block">Pemisahan Cepat Otomatis:</span>
                   <span className="font-bold text-white">{quickDetected.itemName}</span>
@@ -667,10 +753,11 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           <div className="grid grid-cols-12 gap-2.5 sm:gap-3">
             {/* Jumlah Qty */}
             <div className="col-span-6 sm:col-span-3">
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 truncate">
+              <label htmlFor="expense-qty" className="block text-[11px] font-semibold text-slate-400 mb-1.5 truncate">
                 Jumlah (Qty)
               </label>
               <input
+                id="expense-qty"
                 type="number"
                 min="0.1"
                 step="any"
@@ -684,7 +771,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
             {/* Satuan: Dropdown List (pcs / paket / dll) + Opsi Ketik Manual */}
             <div className="col-span-6 sm:col-span-3">
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-[11px] font-semibold text-slate-400 truncate">
+                <label htmlFor="expense-unit" className="block text-[11px] font-semibold text-slate-400 truncate">
                   Satuan
                 </label>
                 {isCustomUnit && (
@@ -699,6 +786,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
               </div>
               {isCustomUnit ? (
                 <input
+                  id="expense-unit"
                   type="text"
                   placeholder="Ketik satuan..."
                   value={unit}
@@ -708,6 +796,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 />
               ) : (
                 <select
+                  id="expense-unit"
                   value={unit}
                   onChange={(e) => {
                     if (e.target.value === "__custom__") {
@@ -733,7 +822,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
 
             {/* Harga Satuan (Rp) */}
             <div className="col-span-12 sm:col-span-6">
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 truncate">
+              <label htmlFor="expense-unit-price" className="block text-[11px] font-semibold text-slate-400 mb-1.5 truncate">
                 Harga Satuan (Rp)
               </label>
               <div className="relative">
@@ -741,6 +830,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   Rp
                 </span>
                 <input
+                  id="expense-unit-price"
                   type="number"
                   min="0"
                   step="100"
@@ -774,12 +864,13 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         {/* Row 4: Status Pembayaran (Fitur #3) & Toko */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="expense-payment-status" className="block text-[11px] font-semibold text-slate-300 mb-1">
               Status Pembayaran
             </label>
             <select
+              id="expense-payment-status"
               value={paymentStatus}
-              onChange={(e) => setPaymentStatus(e.target.value as any)}
+              onChange={(e) => setPaymentStatus(e.target.value as "Lunas" | "Bon / Tempo")}
               className="w-full text-xs sm:text-sm glass-input rounded-xl px-3 py-2 focus:outline-none bg-slate-900 text-white"
             >
               <option value="Lunas" className="bg-slate-900">Sudah Lunas</option>
@@ -788,10 +879,11 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
+            <label htmlFor="expense-vendor" className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center gap-1">
               <Store className="w-3 h-3 text-slate-400" /> Toko Bangunan / Penerima
             </label>
             <input
+              id="expense-vendor"
               type="text"
               placeholder="Contoh: Toko Bangunan Mitra, Kang Nono..."
               value={vendor}
@@ -803,8 +895,11 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
 
         {/* Row 5: Catatan */}
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Keterangan / Catatan Tambahan</label>
+          <label htmlFor="expense-notes" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            Keterangan / Catatan Tambahan
+          </label>
           <input
+            id="expense-notes"
             type="text"
             placeholder="Contoh: Pembayaran termin 1, nota dititip tukang..."
             value={notes}
@@ -816,7 +911,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         {/* Row 6: Upload Foto Nota */}
         <div className="border-t border-white/5 pt-3">
           <label className="block text-[11px] font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
-            <Image className="w-3.5 h-3.5 text-slate-400" /> Foto Nota / Kwitansi (Opsional)
+            <ImageIcon className="w-3.5 h-3.5 text-slate-400" /> Foto Nota / Kwitansi (Opsional)
           </label>
           <div className="flex items-center gap-3">
             <input
@@ -843,6 +938,17 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
             )}
           </div>
         </div>
+
+        {/* Inline Validation Error Banner */}
+        {formError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold"
+          >
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{formError}</span>
+          </div>
+        )}
 
         {/* Inline Success Alert Banner */}
         {successMsg && (
