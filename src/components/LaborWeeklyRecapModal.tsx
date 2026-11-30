@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { X, Printer, Hammer, Users, Calendar, PlusCircle, CheckCircle, ArrowRight, ShieldCheck, Inbox } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { X, Printer, Hammer, Users, PlusCircle, ShieldCheck, Inbox, Download } from "lucide-react";
 import { ExpenseItem, BudgetCategory } from "@/types/expense";
 import { formatRupiah, formatDateIndo, formatDateDMonthY } from "@/lib/utils";
+import { exportLaborRecapPng } from "@/lib/pngExporter";
 
 interface LaborWeeklyRecapModalProps {
   isOpen: boolean;
@@ -38,13 +39,17 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
   onPrintKJ,
 }) => {
   const laborBudget = budgets?.find((b) => b.category === "Jasa Tukang Borongan")?.budget;
-  const [contractValue, setContractValue] = useState<number>(laborBudget || 110000000);
+  const contractValue = laborBudget && laborBudget > 0 ? laborBudget : 110000000;
+  const [isExportingPng, setIsExportingPng] = useState(false);
 
-  React.useEffect(() => {
-    if (laborBudget && laborBudget > 0) {
-      setContractValue(laborBudget);
-    }
-  }, [laborBudget]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   // 100% patokan ke data input riil yang ada di database / expenses KHUSUS Kategori "Jasa Tukang Borongan"
   const { rows, totalWagePaid, nextSuggestedWeek } = useMemo(() => {
@@ -68,8 +73,8 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
       let week = item.laborDetails?.weekNo;
       let start = item.laborDetails?.startDate || "";
       let end = item.laborDetails?.endDate || "";
-      let workers = item.laborDetails?.workerCount || item.qty || 1;
-      let rate = item.laborDetails?.ratePerWorker || item.unitPrice || item.totalPrice;
+      const workers = item.laborDetails?.workerCount || item.qty || 1;
+      const rate = item.laborDetails?.ratePerWorker || item.unitPrice || item.totalPrice;
 
       // Coba ekstrak nomor pekan dari notes atau itemName jika belum ada di laborDetails
       if (!week) {
@@ -169,6 +174,34 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
   const remainingAllowable = Math.max(0, maxAllowable80 - totalWagePaid);
   const percentOfContract = contractValue > 0 ? ((totalWagePaid / contractValue) * 100).toFixed(1) : "0";
   const percentOfAllowable = maxAllowable80 > 0 ? Math.min(100, Math.round((totalWagePaid / maxAllowable80) * 100)) : 0;
+
+  const handleDownloadPng = async () => {
+    if (rows.length === 0 || isExportingPng) return;
+    setIsExportingPng(true);
+    try {
+      await exportLaborRecapPng({
+        rows: rows.map((r) => ({
+          weekNo: r.weekNo,
+          startDate: r.startDate,
+          endDate: r.endDate,
+          workerCount: r.workerCount,
+          ratePerWorker: r.ratePerWorker,
+          totalWage: r.totalWage,
+          cumulativePayment: r.cumulativePayment,
+          paymentDate: r.paymentDate,
+        })),
+        contractValue,
+        totalWagePaid,
+        remainingContract,
+        maxAllowable80,
+        remainingAllowable,
+        retention20,
+        percentOfContract,
+      });
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
 
   // Cetak dokumen Rekapitulasi Pembayaran Mingguan ke PDF/Printer
   const handlePrintRecap = () => {
@@ -473,6 +506,18 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
             )}
 
             <button
+              type="button"
+              onClick={handleDownloadPng}
+              disabled={rows.length === 0 || isExportingPng}
+              className="px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-50 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-all"
+              title="Download Rekapitulasi sebagai gambar .png"
+            >
+              <Download className="w-4 h-4 text-emerald-400" />
+              <span>{isExportingPng ? "Menyiapkan PNG..." : "Download PNG"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handlePrintRecap}
               disabled={rows.length === 0}
               className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 border border-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-all"
@@ -683,6 +728,16 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
             {rows.length > 0 && (
               <>
                 <button
+                  type="button"
+                  onClick={handleDownloadPng}
+                  disabled={isExportingPng}
+                  className="text-xs text-amber-300 hover:text-amber-200 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download PNG
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
                   onClick={handlePrintRecap}
                   className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer"
                 >

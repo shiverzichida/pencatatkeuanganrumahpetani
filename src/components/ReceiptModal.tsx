@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, Printer, CheckCircle, FileText, User, CreditCard, Layout, Hammer } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, Printer, CheckCircle, FileText, User, CreditCard, Layout, Hammer, Download } from "lucide-react";
 import { ExpenseItem } from "@/types/expense";
-import { formatRupiah, formatDateIndo, angkaTerbilang, formatDateDMonthY } from "@/lib/utils";
+import { formatRupiah, formatDateIndo, angkaTerbilang, formatDateDMonthY, formatDateForInput } from "@/lib/utils";
+import { exportReceiptPng } from "@/lib/pngExporter";
 
 interface ReceiptModalProps {
   item: ExpenseItem | null;
@@ -11,12 +12,20 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => {
-  if (!item) return null;
-
   // Deteksi cerdas: hanya transaksi dari pos "Jasa Tukang Borongan" yang default ke format KJ
-  const isLaborInitial = item.category === "Jasa Tukang Borongan";
+  const isLaborInitial = item?.category === "Jasa Tukang Borongan";
 
   const [receiptType, setReceiptType] = useState<"KJ" | "KW">(isLaborInitial ? "KJ" : "KW");
+  const [isExportingPng, setIsExportingPng] = useState(false);
+
+  useEffect(() => {
+    if (!item) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [item, onClose]);
 
   // Format rentang tanggal rapi: e.g. "2/Nov/2026 sd. 7/Nov/2026"
   const formatPeriodDisplay = (start?: string, end?: string, existingNotes?: string, itemDate?: string) => {
@@ -59,9 +68,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
 
   const [receiverName, setReceiverName] = useState(() => {
     if (isLaborInitial) {
-      return item.vendor ? `${item.vendor} (Pihak Kedua)` : "Mandor / Kepala Tukang (Pihak Kedua)";
+      return item?.vendor ? `${item.vendor} (Pihak Kedua)` : "Mandor / Kepala Tukang (Pihak Kedua)";
     }
-    return item.vendor || "Toko / Mandor Lapangan";
+    return item?.vendor || "Toko / Mandor Lapangan";
   });
 
   const [paymentMethod, setPaymentMethod] = useState<"Tunai" | "Transfer Bank">("Tunai");
@@ -69,27 +78,29 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
 
   const [receiptNo, setReceiptNo] = useState(() => {
     if (isLaborInitial) {
-      const week = item.laborDetails?.weekNo || 1;
+      const week = item?.laborDetails?.weekNo || 1;
       return `KJ-${String(week).padStart(3, "0")}`;
     }
-    const cleanDate = (item.date || "").replace(/-/g, "");
-    const cleanId = (item.id || "").replace("EXP-", "").slice(-5);
+    const cleanDate = (formatDateForInput(item?.date) || item?.date || "").replace(/-/g, "");
+    const cleanId = (item?.id || "").replace("EXP-", "").slice(-5);
     return `KW/${cleanDate || "2026"}/${cleanId || "001"}`;
   });
 
   // Data detil tukang
-  const weekNo = item.laborDetails?.weekNo || 1;
-  const shortRange = formatPeriodDisplay(item.laborDetails?.startDate, item.laborDetails?.endDate, item.notes, item.date);
-  const workerCount = item.laborDetails?.workerCount || item.qty || 3;
-  const ratePerWorker = item.laborDetails?.ratePerWorker || item.unitPrice || 1000000;
+  const weekNo = item?.laborDetails?.weekNo || 1;
+  const shortRange = formatPeriodDisplay(item?.laborDetails?.startDate, item?.laborDetails?.endDate, item?.notes, item?.date);
+  const workerCount = item?.laborDetails?.workerCount || item?.qty || 3;
+  const ratePerWorker = item?.laborDetails?.ratePerWorker || item?.unitPrice || 1000000;
 
   const [periodText, setPeriodText] = useState(() => {
     return `Pekan ke-${weekNo}${shortRange ? ` (${shortRange})` : ""}`;
   });
 
   const [laborBreakdownText, setLaborBreakdownText] = useState(() => {
-    return `${workerCount} pekerja x ${formatRupiah(ratePerWorker)} = ${formatRupiah(item.totalPrice)}`;
+    return `${workerCount} pekerja x ${formatRupiah(ratePerWorker)} = ${formatRupiah(item?.totalPrice || 0)}`;
   });
+
+  if (!item) return null;
 
   const terbilangText = angkaTerbilang(item.totalPrice || 0);
 
@@ -101,11 +112,31 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
       setPayerName("Nahel Al Fath Ichida (Pihak Pertama)");
       setReceiverName(item.vendor ? `${item.vendor} (Pihak Kedua)` : "Mandor / Kepala Tukang (Pihak Kedua)");
     } else {
-      const cleanDate = (item.date || "").replace(/-/g, "");
+      const cleanDate = (formatDateForInput(item.date) || item.date || "").replace(/-/g, "");
       const cleanId = (item.id || "").replace("EXP-", "").slice(-5);
       setReceiptNo(`KW/${cleanDate || "2026"}/${cleanId || "001"}`);
       setPayerName("Nahel Al Fath Ichida");
       setReceiverName(item.vendor || "Toko / Mandor Lapangan");
+    }
+  };
+
+  const handleDownloadPng = async () => {
+    if (isExportingPng) return;
+    setIsExportingPng(true);
+    try {
+      await exportReceiptPng({
+        item,
+        receiptType,
+        receiptNo,
+        payerName,
+        receiverName,
+        paymentMethod,
+        periodText,
+        laborBreakdownText,
+        terbilangText,
+      });
+    } finally {
+      setIsExportingPng(false);
     }
   };
 
@@ -439,8 +470,19 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap self-end sm:self-auto">
             <button
+              type="button"
+              onClick={handleDownloadPng}
+              disabled={isExportingPng}
+              className="px-3.5 py-2 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 cursor-pointer transition-all disabled:opacity-50"
+              title="Download Kuitansi sebagai gambar .png"
+            >
+              <Download className="w-4 h-4 text-emerald-400" />
+              <span>{isExportingPng ? "Menyiapkan PNG..." : "Download PNG"}</span>
+            </button>
+            <button
+              type="button"
               onClick={handlePrint}
               className={`px-4 py-2 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-lg hover:brightness-110 cursor-pointer transition-all ${
                 isKJ
@@ -452,7 +494,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
               <span>Cetak / Simpan PDF</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Tutup pratinjau kuitansi"
               className="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800/80 hover:bg-slate-700 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />

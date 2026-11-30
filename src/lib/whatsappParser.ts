@@ -57,7 +57,7 @@ const UNIT_MAP: Record<string, string> = {
 };
 
 const PRICE_TOKEN_STR =
-  "(?:rp\\.?\\s*)?(?:\\d{1,3}(?:\\.\\d{3})+|\\d+(?:[.,]\\d+)?\\s*(?:jt|juta|rb|ribu|k)|\\d{4,9})(?:,-)?";
+  "(?:rp\\.?\\s*)?(?:\\d{1,3}(?:\\.\\d{3})+|\\d+(?:[.,]\\d+)?\\s*(?:jt|juta|rb|ribu|k)\\b|\\d{4,9}\\b)(?:,-)?";
 
 const MONTH_MAP: Record<string, number> = {
   jan: 1,

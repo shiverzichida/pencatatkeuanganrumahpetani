@@ -14,6 +14,7 @@ import { BudgetBreakdownModal } from "@/components/BudgetBreakdownModal";
 import { IncomeModal } from "@/components/IncomeModal";
 import { ReminderModal } from "@/components/ReminderModal";
 import { WhatsAppImportModal } from "@/components/WhatsAppImportModal";
+import { ReceiptImportModal } from "@/components/ReceiptImportModal";
 import { ExpenseItem, IncomeItem, BudgetCategory, DEFAULT_BUDGETS, INITIAL_EXPENSES, CATEGORIES } from "@/types/expense";
 import {
   DEFAULT_REMINDER_SETTINGS,
@@ -26,7 +27,7 @@ import {
 } from "@/lib/reminder";
 import { WhatsAppDraftTransaction } from "@/lib/whatsappParser";
 import { getDateKey, getTodayDateInput } from "@/lib/utils";
-import { Home, RefreshCw, Settings, Database, FileSpreadsheet, PlusCircle, LayoutDashboard, ListOrdered, CheckCircle2, Hammer, ClipboardList, Sun, Moon, Tags, Landmark, Bell, MessageSquareText, Clock, X } from "lucide-react";
+import { Home, RefreshCw, Settings, Database, FileSpreadsheet, PlusCircle, LayoutDashboard, ListOrdered, CheckCircle2, Hammer, ClipboardList, Sun, Moon, Tags, Landmark, Bell, MessageSquareText, Clock, X, ScanText } from "lucide-react";
 
 export const DEFAULT_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwIJPWHwKL36YxZ6mPNo6gS8Rwu_mBOxT5qoB5to0l0AJV4qZLrZWoo4QmbzYxXHRuU_w/exec";
@@ -52,6 +53,8 @@ export default function HomePage() {
   const [isReminderOpen, setIsReminderOpen] = useState<boolean>(false);
   const [isReminderBannerVisible, setIsReminderBannerVisible] = useState<boolean>(false);
   const [isWhatsAppImportOpen, setIsWhatsAppImportOpen] = useState<boolean>(false);
+  const [isReceiptImportOpen, setIsReceiptImportOpen] = useState<boolean>(false);
+  const [receiptInitialImage, setReceiptInitialImage] = useState<string | null>(null);
   const [todayKey, setTodayKey] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<"synced" | "local" | "syncing" | "error">("syncing");
@@ -527,7 +530,7 @@ export default function HomePage() {
     const updated = [...created, ...expenses];
     setExpenses(updated);
     localStorage.setItem("local_expenses", JSON.stringify(updated));
-    showToast(`✓ ${created.length} transaksi dari WhatsApp berhasil disimpan!`);
+    showToast(`✓ ${created.length} transaksi berhasil disimpan!`);
 
     if (scriptUrl) {
       setIsLoading(true);
@@ -976,6 +979,17 @@ export default function HomePage() {
           <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
             <button
               type="button"
+              onClick={() => {
+                setReceiptInitialImage(null);
+                setIsReceiptImportOpen(true);
+              }}
+              className="text-xs font-bold px-3 py-2 min-h-10 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-xl transition-colors border border-amber-500/40 flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              <ScanText className="w-3.5 h-3.5 text-amber-400" />
+              Upload Nota
+            </button>
+            <button
+              type="button"
               onClick={() => setIsWhatsAppImportOpen(true)}
               className="text-xs font-bold px-3 py-2 min-h-10 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded-xl transition-colors border border-emerald-500/40 flex items-center gap-1.5 cursor-pointer shadow-sm"
             >
@@ -1079,6 +1093,10 @@ export default function HomePage() {
                 onClearPrefill={() => setPrefillData(null)}
                 onOpenCalculator={() => setIsCalcOpen(true)}
                 onOpenWhatsAppImport={() => setIsWhatsAppImportOpen(true)}
+                onOpenReceiptImport={(initialImageDataUrl) => {
+                  setReceiptInitialImage(initialImageDataUrl || null);
+                  setIsReceiptImportOpen(true);
+                }}
                 prefillData={prefillData}
                 isLoading={isLoading}
                 categories={categories}
@@ -1225,6 +1243,36 @@ export default function HomePage() {
             vendor: draft.vendor,
             paymentStatus: draft.paymentStatus,
             notes: draft.notes,
+            nonce: Date.now(),
+          });
+          setMobileTab("form");
+          window.scrollTo({ top: 120, behavior: "smooth" });
+        }}
+        isLoading={isLoading}
+      />
+
+      <ReceiptImportModal
+        isOpen={isReceiptImportOpen}
+        onClose={() => {
+          setIsReceiptImportOpen(false);
+          setReceiptInitialImage(null);
+        }}
+        categories={categories}
+        initialImageDataUrl={receiptInitialImage}
+        onImportExpenses={handleAddExpensesBatch}
+        onSendToForm={(draft: WhatsAppDraftTransaction, receiptUrl?: string) => {
+          setEditingExpense(null);
+          setPrefillData({
+            date: draft.date,
+            category: draft.category,
+            itemName: draft.itemName,
+            qty: draft.qty,
+            unit: draft.unit,
+            unitPrice: draft.unitPrice,
+            vendor: draft.vendor,
+            paymentStatus: draft.paymentStatus,
+            notes: draft.notes,
+            receiptUrl,
             nonce: Date.now(),
           });
           setMobileTab("form");

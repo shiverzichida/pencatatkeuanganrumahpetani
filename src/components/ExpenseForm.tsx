@@ -19,10 +19,16 @@ import {
   Users,
   MessageSquareText,
   AlertCircle,
+  Camera,
+  ScanText,
+  Eye,
+  Trash2,
+  RefreshCw,
 } from "lucide-react";
 import { CATEGORIES, ExpenseItem, LaborDetails } from "@/types/expense";
 import { parseQuickExpense, ParsedQuickExpense } from "@/lib/quickParser";
 import { formatRupiah, formatDateForInput, getTodayDateInput } from "@/lib/utils";
+import { compressReceiptImage } from "@/lib/imageUtils";
 
 const DEFAULT_UNITS = [
   "pcs",
@@ -50,6 +56,7 @@ export interface ExpenseFormPrefill {
   vendor?: string;
   paymentStatus?: "Lunas" | "Bon / Tempo";
   notes?: string;
+  receiptUrl?: string;
   weekNo?: number;
   nonce?: number;
 }
@@ -61,6 +68,7 @@ interface ExpenseFormProps {
   onCancelEdit: () => void;
   onOpenCalculator: () => void;
   onOpenWhatsAppImport?: () => void;
+  onOpenReceiptImport?: (initialImageDataUrl?: string) => void;
   onClearPrefill?: () => void;
   prefillData?: ExpenseFormPrefill | null;
   isLoading: boolean;
@@ -74,6 +82,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   onCancelEdit,
   onOpenCalculator,
   onOpenWhatsAppImport,
+  onOpenReceiptImport,
   onClearPrefill,
   prefillData,
   isLoading,
@@ -91,11 +100,24 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   const [notes, setNotes] = useState<string>("");
   const [receiptUrl, setReceiptUrl] = useState<string>("");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [isCompressingPhoto, setIsCompressingPhoto] = useState<boolean>(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState<boolean>(false);
   const [successMsg, setSuccessMsg] = useState<boolean>(false);
   const [formError, setFormError] = useState<string>("");
   const [isListening, setIsListening] = useState<boolean>(false);
 
   const categorySelectRef = useRef<HTMLSelectElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isPreviewModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPreviewModalOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPreviewModalOpen]);
 
   // Khusus Upah Tukang (Pekan ke-X, Tanggal A sd B, Pekerja x Gaji)
   const [isLaborMode, setIsLaborMode] = useState<boolean>(false);
@@ -244,6 +266,10 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
       if (prefillData.vendor !== undefined) setVendor(prefillData.vendor);
       if (prefillData.paymentStatus !== undefined) setPaymentStatus(prefillData.paymentStatus);
       if (prefillData.notes !== undefined) setNotes(prefillData.notes);
+      if (prefillData.receiptUrl !== undefined) {
+        setReceiptUrl(prefillData.receiptUrl);
+        setPreviewImage(prefillData.receiptUrl || null);
+      }
       setFormError("");
     }, 0);
     return () => window.clearTimeout(timer);
@@ -326,21 +352,21 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
     }
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        setFormError("Ukuran foto maksimal 2MB agar hemat penyimpanan.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setReceiptUrl(base64);
-        setPreviewImage(base64);
-        setFormError("");
-      };
-      reader.readAsDataURL(file);
+    e.target.value = "";
+    if (!file) return;
+    setIsCompressingPhoto(true);
+    setFormError("");
+    try {
+      const compressed = await compressReceiptImage(file);
+      setReceiptUrl(compressed);
+      setPreviewImage(compressed);
+    } catch (err) {
+      console.error("Gagal memproses foto nota", err);
+      setFormError("Gagal memuat gambar. Pastikan file adalah foto JPG/PNG yang valid.");
+    } finally {
+      setIsCompressingPhoto(false);
     }
   };
 
@@ -457,6 +483,18 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {onOpenReceiptImport && !editingExpense && (
+            <button
+              type="button"
+              onClick={() => onOpenReceiptImport(previewImage || undefined)}
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35 px-2.5 py-2 min-h-10 rounded-xl flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+              title="Upload Foto Nota & Ubah ke Transaksi"
+            >
+              <ScanText className="w-3.5 h-3.5 text-amber-400" />
+              <span>Dari Nota</span>
+            </button>
+          )}
+
           {onOpenWhatsAppImport && !editingExpense && (
             <button
               type="button"
@@ -908,36 +946,181 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
           />
         </div>
 
-        {/* Row 6: Upload Foto Nota */}
-        <div className="border-t border-white/5 pt-3">
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
-            <ImageIcon className="w-3.5 h-3.5 text-slate-400" /> Foto Nota / Kwitansi (Opsional)
-          </label>
-          <div className="flex items-center gap-3">
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handleImageChange}
-              className="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-emerald-400 hover:file:bg-slate-700 cursor-pointer"
-            />
-            {previewImage && (
-              <div className="relative group w-10 h-10 rounded-lg overflow-hidden border border-white/10 flex-shrink-0">
-                <img src={previewImage} alt="Preview" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewImage(null);
-                    setReceiptUrl("");
-                  }}
-                  className="absolute inset-0 bg-black/75 text-rose-400 text-[10px] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
-                >
-                  Hapus
-                </button>
-              </div>
+        {/* Row 6: Upload Foto Nota (Galeri / Kamera / Aksi Foto) */}
+        <div className="border-t border-white/5 pt-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <label className="block text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-slate-400" /> Foto Nota / Kwitansi (Opsional)
+            </label>
+            {isCompressingPhoto && (
+              <span className="text-[11px] text-emerald-400 font-semibold">
+                Memproses foto...
+              </span>
             )}
           </div>
+
+          {/* Input Galeri / Pilihan Sistem (tanpa atribut capture agar membuka galeri & pilihan aksi foto di HP) */}
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            className="hidden"
+          />
+          {/* Input Kamera Langsung */}
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleImageChange}
+            className="hidden"
+          />
+
+          {!previewImage ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                disabled={isCompressingPhoto}
+                className="min-h-11 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/35 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <ImageIcon className="w-4 h-4 text-emerald-400" />
+                Pilih Foto / Galeri
+              </button>
+
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={isCompressingPhoto}
+                className="min-h-11 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Camera className="w-4 h-4 text-slate-300" />
+                Ambil Kamera
+              </button>
+
+              {onOpenReceiptImport && !editingExpense && (
+                <button
+                  type="button"
+                  onClick={() => onOpenReceiptImport()}
+                  className="min-h-11 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <ScanText className="w-4 h-4 text-amber-400" />
+                  Scan Nota ke Transaksi
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="glass-panel-subtle rounded-xl p-3 border border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsPreviewModalOpen(true)}
+                aria-label="Perbesar foto nota"
+                className="w-16 h-16 rounded-xl overflow-hidden border border-white/15 shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <img
+                  src={previewImage}
+                  alt="Preview Nota"
+                  className="w-full h-full object-cover"
+                />
+              </button>
+
+              <div className="flex-1 min-w-0 space-y-2">
+                <p className="text-xs font-semibold text-slate-200">
+                  Foto nota terpasang (otomatis dikompres untuk Google Sheets)
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {onOpenReceiptImport && !editingExpense && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenReceiptImport(previewImage)}
+                      className="min-h-10 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <ScanText className="w-3.5 h-3.5" />
+                      Baca Nota ke Transaksi
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewModalOpen(true)}
+                    className="min-h-10 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-emerald-400" />
+                    Lihat
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    disabled={isCompressingPhoto}
+                    className="min-h-10 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
+                    Ganti (Galeri)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={isCompressingPhoto}
+                    className="min-h-10 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-slate-300" />
+                    Kamera
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewImage(null);
+                      setReceiptUrl("");
+                      setIsPreviewModalOpen(false);
+                    }}
+                    className="min-h-10 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
+
+        {/* Lightbox Preview Foto Nota */}
+        {isPreviewModalOpen && previewImage && (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Preview Foto Nota"
+            onClick={() => setIsPreviewModalOpen(false)}
+          >
+            <div
+              className="glass-panel rounded-2xl p-4 max-w-lg w-full max-h-[90vh] flex flex-col border border-white/10 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-white">Preview Foto Nota</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(false)}
+                  className="min-h-10 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+              <div className="overflow-auto rounded-xl border border-white/10 bg-slate-900/80 p-2 flex items-center justify-center">
+                <img
+                  src={previewImage}
+                  alt="Preview Lengkap Nota"
+                  className="max-h-[70vh] object-contain rounded-lg"
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Inline Validation Error Banner */}
         {formError && (
