@@ -22,6 +22,7 @@ import {
   ArrowUpDown,
   Package,
   X,
+  Copy,
 } from "lucide-react";
 import { ExpenseItem } from "@/types/expense";
 import { ReceiptModal } from "./ReceiptModal";
@@ -30,6 +31,7 @@ interface ExpenseListProps {
   expenses: ExpenseItem[];
   onDeleteExpense: (id: string) => Promise<void>;
   onEditExpense: (expense: ExpenseItem) => void;
+  onDuplicateExpense?: (expense: ExpenseItem) => Promise<void> | void;
   onTogglePaymentStatus?: (expense: ExpenseItem) => void;
   isLoading: boolean;
   categories: string[];
@@ -46,6 +48,7 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
   expenses,
   onDeleteExpense,
   onEditExpense,
+  onDuplicateExpense,
   onTogglePaymentStatus,
   isLoading,
   categories,
@@ -443,6 +446,19 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
                               title="Lihat Foto Nota"
                             >
                               <ExternalLink className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          {onDuplicateExpense && (
+                            <button
+                              type="button"
+                              onClick={() => onDuplicateExpense(exp)}
+                              disabled={isLoading}
+                              aria-label={`Duplikat transaksi ${exp.itemName}`}
+                              className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/15 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              title="Duplikat Transaksi Ini"
+                            >
+                              <Copy className="w-4 h-4" />
                             </button>
                           )}
 

@@ -475,6 +475,36 @@ export default function HomePage() {
     localStorage.setItem("app_theme", next);
   };
 
+  const syncAddedExpenseToSheet = async (expense: ExpenseItem) => {
+    if (!scriptUrl) return;
+    setIsLoading(true);
+    try {
+      const cloudPayload = {
+        ...expense,
+        notes:
+          expense.paymentStatus === "Bon / Tempo"
+            ? `[BON] ${expense.notes || ""}`.trim()
+            : (expense.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
+      };
+      await fetch(scriptUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: JSON.stringify({
+          action: "add",
+          data: cloudPayload,
+        }),
+      });
+      setSyncStatus("synced");
+    } catch (err) {
+      console.error("Gagal kirim ke Google Spreadsheet", err);
+      setSyncStatus("error");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleAddExpense = async (newExpData: Omit<ExpenseItem, "id" | "createdAt">) => {
     const newId = "EXP-" + new Date().getTime();
     const newExpense: ExpenseItem = {
@@ -488,33 +518,26 @@ export default function HomePage() {
     localStorage.setItem("local_expenses", JSON.stringify(updated));
     showToast("✓ Pengeluaran baru berhasil disimpan!");
 
-    if (scriptUrl) {
-      setIsLoading(true);
-      try {
-        const cloudPayload = {
-          ...newExpense,
-          notes: newExpense.paymentStatus === "Bon / Tempo"
-            ? `[BON] ${newExpense.notes || ""}`.trim()
-            : (newExpense.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
-        };
-        await fetch(scriptUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "add",
-            data: cloudPayload,
-          }),
-        });
-        setSyncStatus("synced");
-      } catch (err) {
-        console.error("Gagal kirim ke Google Spreadsheet", err);
-        setSyncStatus("error");
-      } finally {
-        setIsLoading(false);
-      }
-    }
+    await syncAddedExpenseToSheet(newExpense);
+  };
+
+  const handleDuplicateExpense = async (item: ExpenseItem) => {
+    const newId = `EXP-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const duplicatedExpense: ExpenseItem = {
+      ...item,
+      ...(item.laborDetails ? { laborDetails: { ...item.laborDetails } } : {}),
+      id: newId,
+      createdAt: new Date().toISOString(),
+    };
+
+    setExpenses((prev) => {
+      const updated = [duplicatedExpense, ...prev];
+      localStorage.setItem("local_expenses", JSON.stringify(updated));
+      return updated;
+    });
+    showToast(`✓ Transaksi "${item.itemName}" berhasil diduplikat!`);
+
+    await syncAddedExpenseToSheet(duplicatedExpense);
   };
 
   const handleAddExpensesBatch = async (newItems: Omit<ExpenseItem, "id" | "createdAt">[]) => {
@@ -1125,6 +1148,7 @@ export default function HomePage() {
               setMobileTab("form");
               window.scrollTo({ top: 120, behavior: "smooth" });
             }}
+            onDuplicateExpense={handleDuplicateExpense}
             onTogglePaymentStatus={handleTogglePaymentStatus}
             isLoading={isLoading}
             categories={categories}
