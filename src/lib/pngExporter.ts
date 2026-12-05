@@ -1,5 +1,5 @@
 import { ExpenseItem } from "@/types/expense";
-import { formatDateDMonthY, formatDateIndo, formatRupiah } from "./utils";
+import { angkaTerbilang, formatDateDMonthY, formatDateIndo, formatRupiah } from "./utils";
 
 export interface LaborRecapPngRow {
   weekNo: number;
@@ -33,6 +33,75 @@ export interface ReceiptPngPayload {
   periodText: string;
   laborBreakdownText: string;
   terbilangText: string;
+}
+
+export interface ProjectRecapCategoryRow {
+  category: string;
+  transactionCount: number;
+  approvedBudget: number;
+  actualCost: number;
+  remaining: number;
+  utilizationPercent: number;
+}
+
+export interface ProjectFinancialRecapPngPayload {
+  actualConstructionCost: number;
+  approvedBudget: number;
+  pessimisticBudget: number;
+  remainingBudget: number;
+  utilizationPercent: number;
+  totalIncome: number;
+  availableCashBalance: number;
+  outstandingUnpaidTotal: number;
+  unpaidCount: number;
+  totalTransactions: number;
+  categories: ProjectRecapCategoryRow[];
+}
+
+function stripRupiahPrefix(value: number): string {
+  return formatRupiah(value).replace(/^Rp\s*/i, "");
+}
+
+export function buildLaborReceiptPngPayload(
+  item: ExpenseItem,
+  row: Pick<
+    LaborRecapPngRow,
+    "weekNo" | "startDate" | "endDate" | "workerCount" | "ratePerWorker" | "totalWage"
+  >
+): ReceiptPngPayload {
+  const receiptNo = `KJ-${String(row.weekNo).padStart(3, "0")}`;
+  const rangeText =
+    row.startDate && row.endDate
+      ? `${formatDateDMonthY(row.startDate)} sd. ${formatDateDMonthY(row.endDate)}`
+      : row.startDate
+      ? formatDateDMonthY(row.startDate)
+      : "";
+  const totalWage = Number(item.totalPrice) || row.totalWage || row.workerCount * row.ratePerWorker;
+
+  return {
+    item: {
+      ...item,
+      totalPrice: totalWage,
+      laborDetails: {
+        ...item.laborDetails,
+        weekNo: row.weekNo,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        workerCount: row.workerCount,
+        ratePerWorker: row.ratePerWorker,
+      },
+    },
+    receiptType: "KJ",
+    receiptNo,
+    payerName: "Nahel Al Fath Ichida (Pihak Pertama)",
+    receiverName: item.vendor
+      ? `${item.vendor} (Pihak Kedua)`
+      : "Mandor / Kepala Tukang (Pihak Kedua)",
+    paymentMethod: "Tunai",
+    periodText: `Pekan ke-${row.weekNo}${rangeText ? ` (${rangeText})` : ""}`,
+    laborBreakdownText: `${row.workerCount} pekerja x ${formatRupiah(row.ratePerWorker)} = ${formatRupiah(totalWage)}`,
+    terbilangText: angkaTerbilang(totalWage),
+  };
 }
 
 export function sanitizePngFilename(baseName: string): string {
@@ -100,22 +169,48 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function triggerPngLinkDownload(href: string, filename: string, revokeAfter?: boolean) {
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = filename;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  if (revokeAfter) {
+    setTimeout(() => URL.revokeObjectURL(href), 15000);
+  }
+}
+
 function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
+    const fallbackDataUrl = () => {
+      try {
+        const dataUrl = canvas.toDataURL("image/png");
+        if (!dataUrl || !dataUrl.startsWith("data:image/png")) {
           reject(new Error("Gagal membuat file PNG dari kanvas."));
           return;
         }
+        triggerPngLinkDownload(dataUrl, filename, false);
+        resolve();
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error("Gagal mengunduh file PNG."));
+      }
+    };
+
+    if (typeof canvas.toBlob !== "function") {
+      fallbackDataUrl();
+      return;
+    }
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          fallbackDataUrl();
+          return;
+        }
         const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        triggerPngLinkDownload(url, filename, true);
         resolve();
       },
       "image/png",
@@ -125,9 +220,9 @@ function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): Promi
 }
 
 /**
- * Mengekspor lembar Rekapitulasi Pembayaran Mingguan Jasa Bangun ke file .png resolusi tinggi (2x).
+ * Merender lembar Rekapitulasi Pembayaran Mingguan Jasa Bangun ke elemen Canvas (2x).
  */
-export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promise<void> {
+function buildLaborRecapCanvas(payload: LaborRecapPngPayload): HTMLCanvasElement {
   const scale = 2;
   const width = 1080;
   const padX = 44;
@@ -137,12 +232,31 @@ export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promis
   const tableRowsCount = Math.max(1, payload.rows.length);
   const tableH = headerH + tableRowsCount * rowH;
 
+  // Ukur teks catatan agar terbungkus rapi dan tidak terpotong
+  const measureCanvas = document.createElement("canvas");
+  const mCtx = measureCanvas.getContext("2d");
+  if (!mCtx) throw new Error("Canvas 2D tidak didukung di browser ini.");
+
+  const noteBullets = [
+    "• Pembayaran upah tenaga kerja dilakukan secara mingguan setiap hari Sabtu berdasarkan opname progres.",
+    `• Akumulasi nilai maksimal yang dapat dibayarkan selama proyek berjalan adalah 80% dari nilai kontrak (${formatRupiah(payload.maxAllowable80)}).`,
+    `• Sisa 20% (${formatRupiah(payload.retention20)}) ditahan sebagai retensi dan dilunasi setelah serah terima pekerjaan selesai 100%.`,
+  ];
+  mCtx.font = "500 12px Arial, Helvetica, sans-serif";
+  const wrappedNotes: string[] = [];
+  for (const bullet of noteBullets) {
+    const lines = wrapCanvasText(mCtx, bullet, contentW - 36);
+    lines.forEach((line, idx) => {
+      wrappedNotes.push(idx === 0 ? line : `  ${line}`);
+    });
+  }
+
   // Hitung tinggi total dokumen secara akurat
   const topHeaderH = 112;
   const summaryH = 196;
-  const notesH = 108;
+  const notesH = 42 + wrappedNotes.length * 20 + 14;
   const signaturesH = 148;
-  const totalHeight = 40 + topHeaderH + 20 + tableH + 24 + summaryH + 18 + notesH + 28 + signaturesH + 36;
+  const totalHeight = 40 + topHeaderH + 12 + tableH + 24 + summaryH + 18 + notesH + 28 + signaturesH + 32;
 
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
@@ -245,9 +359,9 @@ export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promis
         formatDateDMonthY(r.startDate),
         formatDateDMonthY(r.endDate),
         String(r.workerCount),
-        formatRupiah(r.ratePerWorker).replace("Rp ", ""),
-        formatRupiah(r.totalWage).replace("Rp ", ""),
-        formatRupiah(r.cumulativePayment).replace("Rp ", ""),
+        stripRupiahPrefix(r.ratePerWorker),
+        stripRupiahPrefix(r.totalWage),
+        stripRupiahPrefix(r.cumulativePayment),
         formatDateDMonthY(r.paymentDate),
       ];
 
@@ -326,8 +440,8 @@ export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promis
       color: "#b45309",
     },
     {
-      label: "Plafon Maksimal Selama Proyek Berjalan (80% Kontrak):",
-      value: `${formatRupiah(payload.maxAllowable80)} (Sisa Plafon: ${formatRupiah(payload.remainingAllowable)})`,
+      label: "Plafon Maksimal Berjalan (80% Kontrak):",
+      value: `${formatRupiah(payload.maxAllowable80)} (Sisa: ${formatRupiah(payload.remainingAllowable)})`,
       color: "#0f172a",
     },
     {
@@ -378,21 +492,11 @@ export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promis
 
   ctx.fillStyle = "#334155";
   ctx.font = "500 12px Arial, Helvetica, sans-serif";
-  ctx.fillText(
-    "• Pembayaran upah tenaga kerja dilakukan secara mingguan setiap hari Sabtu berdasarkan opname progres.",
-    padX + 18,
-    y + 49
-  );
-  ctx.fillText(
-    `• Akumulasi nilai maksimal yang dapat dibayarkan selama proyek berjalan adalah 80% dari nilai kontrak (${formatRupiah(payload.maxAllowable80)}).`,
-    padX + 18,
-    y + 70
-  );
-  ctx.fillText(
-    `• Sisa 20% (${formatRupiah(payload.retention20)}) ditahan sebagai retensi dan dilunasi setelah serah terima pekerjaan selesai 100%.`,
-    padX + 18,
-    y + 91
-  );
+  let ny = y + 48;
+  for (const line of wrappedNotes) {
+    ctx.fillText(line, padX + 18, ny);
+    ny += 20;
+  }
 
   y += notesH + 28;
 
@@ -422,9 +526,360 @@ export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promis
   ctx.fillText("Nahel Al Fath Ichida", leftSignX, y + 118);
   ctx.fillText("Kepala Tukang / Mandor", rightSignX, y + 118);
 
+  return canvas;
+}
+
+/**
+ * Menghasilkan Data URL PNG pratinjau lembar Rekapitulasi Pembayaran Mingguan Jasa Bangun.
+ */
+export function renderLaborRecapPngDataUrl(payload: LaborRecapPngPayload): string {
+  const canvas = buildLaborRecapCanvas(payload);
+  return canvas.toDataURL("image/png");
+}
+
+/**
+ * Mengekspor lembar Rekapitulasi Pembayaran Mingguan Jasa Bangun ke file .png resolusi tinggi (2x).
+ */
+export async function exportLaborRecapPng(payload: LaborRecapPngPayload): Promise<void> {
+  const canvas = buildLaborRecapCanvas(payload);
   await downloadCanvasAsPng(
     canvas,
     "Rekapitulasi-Pembayaran-Mingguan-Jasa-Bangun.png"
+  );
+}
+
+/**
+ * Merender lembar Rekapitulasi Keuangan & Anggaran Proyek (RAB vs Realisasi) ke elemen Canvas (2x).
+ */
+function buildProjectRecapCanvas(
+  payload: ProjectFinancialRecapPngPayload
+): HTMLCanvasElement {
+  const scale = 2;
+  const width = 1080;
+  const padX = 44;
+  const contentW = width - padX * 2;
+  const headerH = 48;
+  const rowH = 38;
+  const rows = payload.categories;
+  const tableRowsCount = Math.max(1, rows.length);
+  const tableH = headerH + tableRowsCount * rowH + rowH; // +1 for total row
+
+  const topHeaderH = 112;
+  const kpiGridH = 152;
+  const signaturesH = 132;
+  const totalHeight =
+    40 + topHeaderH + 18 + kpiGridH + 24 + 34 + tableH + 28 + signaturesH + 30;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width * scale;
+  canvas.height = totalHeight * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D tidak didukung di browser ini.");
+
+  ctx.scale(scale, scale);
+
+  // Clean white paper canvas
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, totalHeight);
+
+  let y = 40;
+  const todayLabel = formatDateIndo(new Date().toISOString().split("T")[0]);
+
+  // Document Header
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "900 22px Arial, Helvetica, sans-serif";
+  ctx.fillText("LEMBAR REKAPITULASI KEUANGAN & ANGGARAN PROYEK", width / 2, y + 22);
+
+  ctx.fillStyle = "#067454";
+  ctx.font = "800 16px Arial, Helvetica, sans-serif";
+  ctx.fillText("BANGUN RUMAH NAHEL", width / 2, y + 48);
+
+  ctx.fillStyle = "#475569";
+  ctx.font = "500 12.5px Arial, Helvetica, sans-serif";
+  ctx.fillText(
+    `Jl. Petani Gg. Ibrahim, Kota Pontianak • Dicetak: ${todayLabel}`,
+    width / 2,
+    y + 72
+  );
+
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(padX, y + 92);
+  ctx.lineTo(width - padX, y + 92);
+  ctx.stroke();
+
+  y += topHeaderH + 18;
+
+  // 2x3 KPI Summary Cards
+  const kpiCards: { label: string; value: string; sub: string; color: string; bg: string }[] = [
+    {
+      label: "BIAYA KONSTRUKSI TERPAKAI",
+      value: formatRupiah(payload.actualConstructionCost),
+      sub: `${payload.utilizationPercent.toFixed(1).replace(".", ",")}% dari RAB (${payload.totalTransactions} transaksi)`,
+      color: "#0f172a",
+      bg: "#f4f6f1",
+    },
+    {
+      label: "ANGGARAN DISETUJUI (RAB)",
+      value: formatRupiah(payload.approvedBudget),
+      sub: `Batas pesimis: ${formatRupiah(payload.pessimisticBudget)}`,
+      color: "#0f172a",
+      bg: "#f4f6f1",
+    },
+    {
+      label: payload.remainingBudget >= 0 ? "SISA ANGGARAN" : "MELEBIHI ANGGARAN",
+      value: formatRupiah(Math.abs(payload.remainingBudget)),
+      sub: payload.remainingBudget >= 0 ? "Dalam batas anggaran RAB" : "Perlu evaluasi anggaran",
+      color: payload.remainingBudget >= 0 ? "#067454" : "#be123c",
+      bg: payload.remainingBudget >= 0 ? "#e6f6ef" : "#fef1f3",
+    },
+    {
+      label: "SALDO KAS PROYEK (BCA AUDI)",
+      value: formatRupiah(payload.availableCashBalance),
+      sub: `Total masuk: ${formatRupiah(payload.totalIncome)}`,
+      color: payload.availableCashBalance >= 0 ? "#067454" : "#be123c",
+      bg: "#f4f6f1",
+    },
+    {
+      label: "TAGIHAN BELUM DIBAYAR (BON)",
+      value: formatRupiah(payload.outstandingUnpaidTotal),
+      sub: payload.unpaidCount > 0 ? `${payload.unpaidCount} tagihan aktif` : "Semua tagihan lunas",
+      color: payload.outstandingUnpaidTotal > 0 ? "#b85316" : "#0f172a",
+      bg: payload.outstandingUnpaidTotal > 0 ? "#fff3e8" : "#f4f6f1",
+    },
+    {
+      label: "REALISASI ANGGARAN",
+      value: `${payload.utilizationPercent.toFixed(1).replace(".", ",")}%`,
+      sub: "Dihitung dinamis dari transaksi tercatat",
+      color: "#067454",
+      bg: "#e6f6ef",
+    },
+  ];
+
+  const cardGap = 14;
+  const cardW = (contentW - cardGap * 2) / 3;
+  const cardH = 68;
+
+  kpiCards.forEach((card, idx) => {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    const cx = padX + col * (cardW + cardGap);
+    const cy = y + row * (cardH + 14);
+
+    drawRoundedRect(ctx, cx, cy, cardW, cardH, 10);
+    ctx.fillStyle = card.bg;
+    ctx.fill();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#475569";
+    ctx.font = "700 10px Arial, Helvetica, sans-serif";
+    ctx.fillText(card.label, cx + 14, cy + 20);
+
+    ctx.fillStyle = card.color;
+    ctx.font = "900 16px Consolas, monospace";
+    ctx.fillText(card.value, cx + 14, cy + 43);
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "500 10.5px Arial, Helvetica, sans-serif";
+    ctx.fillText(card.sub, cx + 14, cy + 59);
+  });
+
+  y += kpiGridH + 24;
+
+  // Section heading for table
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "800 13.5px Arial, Helvetica, sans-serif";
+  ctx.fillText("RINCIAN REALISASI VS ANGGARAN PER KATEGORI", padX, y + 18);
+  y += 34;
+
+  const columns: { label: string; ratio: number; align: "left" | "center" | "right" }[] = [
+    { label: "NO", ratio: 0.05, align: "center" },
+    { label: "KATEGORI PEKERJAAN", ratio: 0.33, align: "left" },
+    { label: "TRX", ratio: 0.06, align: "center" },
+    { label: "ANGGARAN RAB (Rp)", ratio: 0.16, align: "right" },
+    { label: "REALISASI (Rp)", ratio: 0.16, align: "right" },
+    { label: "SISA / LEBIH (Rp)", ratio: 0.16, align: "right" },
+    { label: "%", ratio: 0.08, align: "center" },
+  ];
+
+  // Table header
+  let colX = padX;
+  ctx.fillStyle = "#e8f0e8";
+  ctx.fillRect(padX, y, contentW, headerH);
+  for (const col of columns) {
+    const colW = contentW * col.ratio;
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(colX, y, colW, headerH);
+
+    ctx.fillStyle = "#16241d";
+    ctx.font = "700 10.5px Arial, Helvetica, sans-serif";
+    ctx.textAlign = col.align === "left" ? "left" : "center";
+    const tx = col.align === "left" ? colX + 10 : colX + colW / 2;
+    ctx.fillText(col.label, tx, y + 28);
+    colX += colW;
+  }
+  y += headerH;
+
+  // Category rows
+  if (rows.length === 0) {
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.strokeRect(padX, y, contentW, rowH);
+    ctx.fillStyle = "#64748b";
+    ctx.textAlign = "center";
+    ctx.font = "500 12.5px Arial, Helvetica, sans-serif";
+    ctx.fillText("Belum ada kategori anggaran terdaftar.", width / 2, y + 23);
+    y += rowH;
+  } else {
+    rows.forEach((r, idx) => {
+      const vals = [
+        String(idx + 1),
+        r.category,
+        String(r.transactionCount),
+        stripRupiahPrefix(r.approvedBudget),
+        stripRupiahPrefix(r.actualCost),
+        r.remaining >= 0
+          ? stripRupiahPrefix(r.remaining)
+          : `-${stripRupiahPrefix(Math.abs(r.remaining))}`,
+        `${r.utilizationPercent}%`,
+      ];
+
+      colX = padX;
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c];
+        const colW = contentW * col.ratio;
+        if (idx % 2 === 1) {
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(colX, y, colW, rowH);
+        }
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(colX, y, colW, rowH);
+
+        if (c === 5) {
+          ctx.fillStyle = r.remaining < 0 ? "#be123c" : "#067454";
+          ctx.font = "700 12px Consolas, monospace";
+        } else if (c === 4) {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 12px Consolas, monospace";
+        } else if (c === 3) {
+          ctx.fillStyle = "#334155";
+          ctx.font = "500 12px Consolas, monospace";
+        } else if (c === 1) {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "600 12px Arial, Helvetica, sans-serif";
+        } else {
+          ctx.fillStyle = "#334155";
+          ctx.font = "600 11.5px Arial, Helvetica, sans-serif";
+        }
+
+        if (col.align === "right") {
+          ctx.textAlign = "right";
+          ctx.fillText(vals[c], colX + colW - 10, y + 23);
+        } else if (col.align === "left") {
+          ctx.textAlign = "left";
+          let label = vals[c];
+          while (label.length > 5 && ctx.measureText(label).width > colW - 18) {
+            label = label.slice(0, -2) + "…";
+          }
+          ctx.fillText(label, colX + 10, y + 23);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillText(vals[c], colX + colW / 2, y + 23);
+        }
+        colX += colW;
+      }
+      y += rowH;
+    });
+  }
+
+  // Total Row
+  const totalVals = [
+    "",
+    "TOTAL KESELURUHAN",
+    String(payload.totalTransactions),
+    stripRupiahPrefix(payload.approvedBudget),
+    stripRupiahPrefix(payload.actualConstructionCost),
+    payload.remainingBudget >= 0
+      ? stripRupiahPrefix(payload.remainingBudget)
+      : `-${stripRupiahPrefix(Math.abs(payload.remainingBudget))}`,
+    `${payload.utilizationPercent.toFixed(1).replace(".", ",")}%`,
+  ];
+
+  colX = padX;
+  ctx.fillStyle = "#e6f6ef";
+  ctx.fillRect(padX, y, contentW, rowH);
+  for (let c = 0; c < columns.length; c++) {
+    const col = columns[c];
+    const colW = contentW * col.ratio;
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(colX, y, colW, rowH);
+
+    ctx.fillStyle =
+      c === 5 && payload.remainingBudget < 0 ? "#be123c" : "#065f46";
+    ctx.font =
+      c >= 3 && c <= 5
+        ? "900 12.5px Consolas, monospace"
+        : "800 12px Arial, Helvetica, sans-serif";
+
+    if (col.align === "right") {
+      ctx.textAlign = "right";
+      ctx.fillText(totalVals[c], colX + colW - 10, y + 23);
+    } else if (col.align === "left") {
+      ctx.textAlign = "left";
+      ctx.fillText(totalVals[c], colX + 10, y + 23);
+    } else {
+      ctx.textAlign = "center";
+      ctx.fillText(totalVals[c], colX + colW / 2, y + 23);
+    }
+    colX += colW;
+  }
+  y += rowH + 28;
+
+  // Footer Signature
+  const signX = width - padX - 140;
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#334155";
+  ctx.font = "600 12.5px Arial, Helvetica, sans-serif";
+  ctx.fillText(`Pontianak, ${todayLabel}`, signX, y + 12);
+  ctx.fillText("Pemilik Proyek,", signX, y + 30);
+
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(signX - 105, y + 92);
+  ctx.lineTo(signX + 105, y + 92);
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "700 13px Arial, Helvetica, sans-serif";
+  ctx.fillText("Nahel Al Fath Ichida", signX, y + 112);
+
+  return canvas;
+}
+
+export function renderProjectRecapPngDataUrl(
+  payload: ProjectFinancialRecapPngPayload
+): string {
+  const canvas = buildProjectRecapCanvas(payload);
+  return canvas.toDataURL("image/png");
+}
+
+export async function exportProjectRecapPng(
+  payload: ProjectFinancialRecapPngPayload
+): Promise<void> {
+  const canvas = buildProjectRecapCanvas(payload);
+  const dateTag = new Date().toISOString().split("T")[0];
+  await downloadCanvasAsPng(
+    canvas,
+    sanitizePngFilename(`Rekapitulasi-Keuangan-Bangun-Rumah-Nahel-${dateTag}`)
   );
 }
 
@@ -456,63 +911,95 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   const labelW = 195;
   const valueLeft = contentLeft + labelW;
   const valueMaxW = contentRight - valueLeft;
+  const prefixedValueMaxW = valueMaxW - 14;
 
   // Gunakan kanvas sementara untuk mengukur tinggi teks yang terbungkus (wrap)
   const measureCanvas = document.createElement("canvas");
   const mCtx = measureCanvas.getContext("2d");
   if (!mCtx) throw new Error("Canvas 2D tidak didukung di browser ini.");
 
+  mCtx.font = "700 14.5px Arial, Helvetica, sans-serif";
+  const payerLines = wrapCanvasText(mCtx, payerName, prefixedValueMaxW);
+
   mCtx.font = "italic 700 14px Arial, Helvetica, sans-serif";
   const terbilangLines = wrapCanvasText(mCtx, `# ${terbilangText} #`, valueMaxW - 24);
 
-  mCtx.font = "700 14px Arial, Helvetica, sans-serif";
+  mCtx.font = "700 14.5px Arial, Helvetica, sans-serif";
   const paymentMainLine = isKJ ? "Upah tenaga kerja pembangunan rumah" : item.itemName;
-  const paymentLines = wrapCanvasText(mCtx, paymentMainLine, valueMaxW);
+  const paymentLines = wrapCanvasText(mCtx, paymentMainLine, prefixedValueMaxW);
 
-  const kwDetails: string[] = !isKJ
+  const kwDetailsRaw: string[] = !isKJ
     ? [
         `• Rincian: ${item.qty} ${item.unit} × ${formatRupiah(item.unitPrice)}`,
         `• Pos Anggaran: ${item.category || "-"}`,
         ...(item.notes ? [`• Catatan: ${item.notes}`] : []),
       ]
     : [];
+  mCtx.font = "500 12.5px Arial, Helvetica, sans-serif";
+  const kwDetailLines: string[] = [];
+  for (const det of kwDetailsRaw) {
+    const wrapped = wrapCanvasText(mCtx, det, valueMaxW - 12);
+    wrapped.forEach((line, idx) => {
+      kwDetailLines.push(idx === 0 ? line : `  ${line}`);
+    });
+  }
+
+  mCtx.font = "700 14px Arial, Helvetica, sans-serif";
+  const periodLines = isKJ ? wrapCanvasText(mCtx, periodText, prefixedValueMaxW) : [];
 
   mCtx.font = "700 14px Consolas, monospace";
   const breakdownLines = isKJ
-    ? wrapCanvasText(mCtx, laborBreakdownText, valueMaxW)
+    ? wrapCanvasText(mCtx, laborBreakdownText, prefixedValueMaxW)
     : [];
 
   mCtx.font = "700 14px Arial, Helvetica, sans-serif";
   const receiverLines = wrapCanvasText(
     mCtx,
     `${receiverName} (${paymentMethod})`,
-    valueMaxW
+    prefixedValueMaxW
   );
 
-  // Hitung tinggi masing-masing bagian
+  mCtx.font = "700 12.5px Arial, Helvetica, sans-serif";
+  const signLeftLines = wrapCanvasText(
+    mCtx,
+    payerName.replace(" (Pihak Pertama)", ""),
+    170
+  );
+  const signRightLines = wrapCanvasText(
+    mCtx,
+    receiverName.replace(" (Pihak Kedua)", ""),
+    170
+  );
+  const signNameExtraH = Math.max(signLeftLines.length, signRightLines.length) * 16;
+
+  // Hitung tinggi persis sesuai increment y saat menggambar
+  const topPad = 28;
   const headerH = 84;
-  const rowPayerH = 38;
-  const rowTerbilangH = Math.max(44, terbilangLines.length * 20 + 20) + 12;
-  const rowPaymentH =
-    paymentLines.length * 20 + kwDetails.length * 18 + 18;
-  const rowPeriodH = isKJ ? 38 : 0;
-  const rowBreakdownH = isKJ ? Math.max(38, breakdownLines.length * 20 + 18) : 0;
-  const rowReceiverH = Math.max(38, receiverLines.length * 20 + 16);
-  const footerH = 142;
+  const headerGap = 16;
+  const rowPayerH = 14 + payerLines.length * 20 + 12;
+  const tBoxH = Math.max(40, terbilangLines.length * 20 + 18);
+  const rowTerbilangH = tBoxH + 16;
+  const rowPaymentH = 14 + paymentLines.length * 20 + kwDetailLines.length * 18 + 12;
+  const rowPeriodH = isKJ ? 14 + periodLines.length * 20 + 12 : 0;
+  const rowBreakdownH = isKJ ? 14 + breakdownLines.length * 20 + 12 : 0;
+  const rowReceiverH = 14 + receiverLines.length * 20 + 14;
+  const footerTopGap = 18;
+  const footerBodyH = Math.max(110, 88 + signNameExtraH);
+  const bottomPad = 26;
 
   const innerContentH =
-    26 +
+    topPad +
     headerH +
-    20 +
+    headerGap +
     rowPayerH +
     rowTerbilangH +
     rowPaymentH +
     rowPeriodH +
     rowBreakdownH +
     rowReceiverH +
-    16 +
-    footerH +
-    22;
+    footerTopGap +
+    footerBodyH +
+    bottomPad;
 
   const height = innerMargin * 2 + innerContentH;
 
@@ -553,7 +1040,7 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  let y = innerMargin + 28;
+  let y = innerMargin + topPad;
 
   // Header Kop Kuitansi
   ctx.textAlign = "left";
@@ -605,7 +1092,7 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   ctx.lineTo(contentRight, y + headerH - 8);
   ctx.stroke();
 
-  y += headerH + 16;
+  y += headerH + headerGap;
 
   // Helper menggambar baris label + isi + garis putus-putus
   const drawDashedBottom = (lineY: number) => {
@@ -631,13 +1118,17 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   drawLabel("TELAH TERIMA DARI", y + 14);
   ctx.fillStyle = "#0f172a";
   ctx.font = "700 14.5px Arial, Helvetica, sans-serif";
-  ctx.fillText(`: ${payerName}`, valueLeft, y + 14);
-  drawDashedBottom(y + 24);
-  y += rowPayerH;
+  let payerY = y + 14;
+  for (let i = 0; i < payerLines.length; i++) {
+    const prefix = i === 0 ? ": " : "  ";
+    ctx.fillText(`${prefix}${payerLines[i]}`, valueLeft, payerY);
+    payerY += 20;
+  }
+  drawDashedBottom(payerY - 4);
+  y = payerY + 12;
 
   // 2. Uang Sejumlah (Terbilang Box)
   drawLabel("UANG SEJUMLAH", y + 20);
-  const tBoxH = Math.max(40, terbilangLines.length * 20 + 18);
   drawRoundedRect(ctx, valueLeft, y, valueMaxW, tBoxH, 8);
   ctx.fillStyle = "#f8fafc";
   ctx.fill();
@@ -650,7 +1141,7 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   for (let i = 0; i < terbilangLines.length; i++) {
     ctx.fillText(terbilangLines[i], valueLeft + 12, y + 22 + i * 20);
   }
-  y += tBoxH + 16;
+  y += rowTerbilangH;
 
   // 3. Untuk Pembayaran
   drawLabel("UNTUK PEMBAYARAN", y + 14);
@@ -662,10 +1153,10 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
     ctx.fillText(`${prefix}${paymentLines[i]}`, valueLeft, py);
     py += 20;
   }
-  if (kwDetails.length > 0) {
+  if (kwDetailLines.length > 0) {
     ctx.fillStyle = "#475569";
     ctx.font = "500 12.5px Arial, Helvetica, sans-serif";
-    for (const det of kwDetails) {
+    for (const det of kwDetailLines) {
       ctx.fillText(det, valueLeft + 10, py);
       py += 18;
     }
@@ -678,9 +1169,14 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
     drawLabel("PERIODE PEKERJAAN", y + 14);
     ctx.fillStyle = "#0f172a";
     ctx.font = "700 14px Arial, Helvetica, sans-serif";
-    ctx.fillText(`: ${periodText}`, valueLeft, y + 14);
-    drawDashedBottom(y + 24);
-    y += rowPeriodH;
+    let perY = y + 14;
+    for (let i = 0; i < periodLines.length; i++) {
+      const prefix = i === 0 ? ": " : "  ";
+      ctx.fillText(`${prefix}${periodLines[i]}`, valueLeft, perY);
+      perY += 20;
+    }
+    drawDashedBottom(perY - 4);
+    y = perY + 12;
 
     drawLabel("DENGAN RINCIAN", y + 14);
     ctx.fillStyle = "#047857";
@@ -716,10 +1212,13 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   ctx.lineTo(contentRight, y);
   ctx.stroke();
 
-  y += 18;
+  y += footerTopGap;
 
   // Kotak Nominal Total (Kiri Bawah)
-  const amountBoxW = 280;
+  const amountFormatted = formatRupiah(item.totalPrice);
+  ctx.font = "900 22px Consolas, monospace";
+  const amountTextW = ctx.measureText(amountFormatted).width;
+  const amountBoxW = Math.max(260, Math.min(350, amountTextW + 36));
   const amountBoxH = 66;
   drawRoundedRect(ctx, contentLeft, y, amountBoxW, amountBoxH, 8);
   ctx.fillStyle = "#0f172a";
@@ -732,7 +1231,7 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 22px Consolas, monospace";
-  ctx.fillText(formatRupiah(item.totalPrice), contentLeft + 16, y + 50);
+  ctx.fillText(amountFormatted, contentLeft + 16, y + 50);
 
   // Stempel LUNAS / BON
   const stampText = isBon ? "BON / TEMPO" : "LUNAS";
@@ -750,7 +1249,7 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
   ctx.fillText(stampText, contentLeft + stampW / 2, y + amountBoxH + 29);
 
   // Tanda Tangan (Kanan Bawah)
-  const signLeftX = contentRight - 295;
+  const signLeftX = contentRight - 290;
   const signRightX = contentRight - 95;
 
   ctx.textAlign = "center";
@@ -779,16 +1278,12 @@ export async function exportReceiptPng(payload: ReceiptPngPayload): Promise<void
 
   ctx.fillStyle = "#0f172a";
   ctx.font = "700 12.5px Arial, Helvetica, sans-serif";
-  ctx.fillText(
-    payerName.replace(" (Pihak Pertama)", ""),
-    signLeftX,
-    y + 102
-  );
-  ctx.fillText(
-    receiverName.replace(" (Pihak Kedua)", ""),
-    signRightX,
-    y + 102
-  );
+  signLeftLines.forEach((line, idx) => {
+    ctx.fillText(line, signLeftX, y + 102 + idx * 16);
+  });
+  signRightLines.forEach((line, idx) => {
+    ctx.fillText(line, signRightX, y + 102 + idx * 16);
+  });
 
   await downloadCanvasAsPng(canvas, sanitizePngFilename(`Kuitansi-${receiptNo}`));
 }

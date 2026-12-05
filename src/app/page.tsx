@@ -2,20 +2,31 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { ExpenseForm, ExpenseFormPrefill } from "@/components/ExpenseForm";
-import { BudgetSummary } from "@/components/BudgetSummary";
-import { ExpenseList } from "@/components/ExpenseList";
 import { SettingsModal } from "@/components/SettingsModal";
 import { MaterialCalculatorModal } from "@/components/MaterialCalculatorModal";
 import { LaborWeeklyRecapModal } from "@/components/LaborWeeklyRecapModal";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { CategoriesModal } from "@/components/CategoriesModal";
-import { SpendingPieChart } from "@/components/SpendingPieChart";
 import { BudgetBreakdownModal } from "@/components/BudgetBreakdownModal";
 import { IncomeModal } from "@/components/IncomeModal";
 import { ReminderModal } from "@/components/ReminderModal";
 import { WhatsAppImportModal } from "@/components/WhatsAppImportModal";
 import { ReceiptImportModal } from "@/components/ReceiptImportModal";
-import { ExpenseItem, IncomeItem, BudgetCategory, DEFAULT_BUDGETS, INITIAL_EXPENSES, CATEGORIES } from "@/types/expense";
+import { HomeDashboard } from "@/components/HomeDashboard";
+import { BottomNav, AppSection } from "@/components/BottomNav";
+import { QuickActionSheet } from "@/components/QuickActionSheet";
+import { FinanceSection, FinanceSubTab } from "@/components/FinanceSection";
+import { ProjectSection, ProjectSubTab } from "@/components/ProjectSection";
+import { ReportsSection } from "@/components/ReportsSection";
+import { TransactionSearchModal } from "@/components/TransactionSearchModal";
+import {
+  ExpenseItem,
+  IncomeItem,
+  BudgetCategory,
+  DEFAULT_BUDGETS,
+  INITIAL_EXPENSES,
+  CATEGORIES,
+} from "@/types/expense";
 import {
   DEFAULT_REMINDER_SETTINGS,
   ReminderSettings,
@@ -27,7 +38,8 @@ import {
 } from "@/lib/reminder";
 import { WhatsAppDraftTransaction } from "@/lib/whatsappParser";
 import { getDateKey, getTodayDateInput } from "@/lib/utils";
-import { Home, RefreshCw, Settings, Database, FileSpreadsheet, PlusCircle, LayoutDashboard, ListOrdered, CheckCircle2, Hammer, ClipboardList, Sun, Moon, Tags, Landmark, Bell, MessageSquareText, Clock, X, ScanText } from "lucide-react";
+import { computeProjectMetrics, CONTRACTOR_CATEGORY } from "@/lib/projectMetrics";
+import { Home, Settings, CheckCircle2, Bell, Clock, X } from "lucide-react";
 
 export const DEFAULT_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwIJPWHwKL36YxZ6mPNo6gS8Rwu_mBOxT5qoB5to0l0AJV4qZLrZWoo4QmbzYxXHRuU_w/exec";
@@ -38,7 +50,7 @@ export default function HomePage() {
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
   const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(null);
   const [scriptUrl, setScriptUrl] = useState<string>(DEFAULT_SCRIPT_URL);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -49,7 +61,9 @@ export default function HomePage() {
   const [isBudgetBreakdownOpen, setIsBudgetBreakdownOpen] = useState<boolean>(false);
   const [recapReceiptItem, setRecapReceiptItem] = useState<ExpenseItem | null>(null);
   const [prefillData, setPrefillData] = useState<ExpenseFormPrefill | null>(null);
-  const [reminderSettings, setReminderSettings] = useState<ReminderSettings>(DEFAULT_REMINDER_SETTINGS);
+  const [reminderSettings, setReminderSettings] = useState<ReminderSettings>(
+    DEFAULT_REMINDER_SETTINGS
+  );
   const [isReminderOpen, setIsReminderOpen] = useState<boolean>(false);
   const [isReminderBannerVisible, setIsReminderBannerVisible] = useState<boolean>(false);
   const [isWhatsAppImportOpen, setIsWhatsAppImportOpen] = useState<boolean>(false);
@@ -57,18 +71,56 @@ export default function HomePage() {
   const [receiptInitialImage, setReceiptInitialImage] = useState<string | null>(null);
   const [todayKey, setTodayKey] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [syncStatus, setSyncStatus] = useState<"synced" | "local" | "syncing" | "error">("syncing");
-  const [toast, setToast] = useState<{ message: string; type?: "success" | "info" | "error" } | null>(null);
+  const [syncStatus, setSyncStatus] = useState<"synced" | "local" | "syncing" | "error">(
+    "syncing"
+  );
+  const [toast, setToast] = useState<{
+    message: string;
+    type?: "success" | "info" | "error";
+  } | null>(null);
 
-  const showToast = (message: string, type: "success" | "info" | "error" = "success") => {
+  // Unified Navigation State
+  const [activeSection, setActiveSection] = useState<AppSection>("home");
+  const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>("transactions");
+  const [projectSubTab, setProjectSubTab] = useState<ProjectSubTab>("work-summary");
+  const [transactionStatusFilter, setTransactionStatusFilter] = useState<
+    "ALL" | "Lunas" | "Bon"
+  >("ALL");
+  const [transactionSearchTerm, setTransactionSearchTerm] = useState<string>("");
+  const [transactionCategoryFilter, setTransactionCategoryFilter] =
+    useState<string>("ALL");
+  const [transactionDateFrom, setTransactionDateFrom] = useState<string>("");
+  const [transactionDateTo, setTransactionDateTo] = useState<string>("");
+  const [filterTrigger, setFilterTrigger] = useState<number>(0);
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState<boolean>(false);
+  const [isExpenseFormOpen, setIsExpenseFormOpen] = useState<boolean>(false);
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+
+  const showToast = (
+    message: string,
+    type: "success" | "info" | "error" = "success"
+  ) => {
     setToast({ message, type });
     setTimeout(() => {
       setToast(null);
     }, 3200);
   };
 
-  // Mobile Tab state: 'dashboard' | 'form' | 'list'
-  const [mobileTab, setMobileTab] = useState<"dashboard" | "form" | "list">("dashboard");
+  const openExpenseForm = useCallback((prefill?: ExpenseFormPrefill | null) => {
+    setEditingExpense(null);
+    if (prefill !== undefined) {
+      setPrefillData(prefill);
+    } else {
+      setPrefillData(null);
+    }
+    setIsExpenseFormOpen(true);
+  }, []);
+
+  const closeExpenseForm = useCallback(() => {
+    setIsExpenseFormOpen(false);
+    setEditingExpense(null);
+    setPrefillData(null);
+  }, []);
 
   const fetchSpreadsheetData = useCallback(async (url: string) => {
     if (!url) return;
@@ -82,7 +134,6 @@ export default function HomePage() {
         localStorage.setItem("local_incomes", JSON.stringify(json.incomes));
       }
       if (json.status === "success" && Array.isArray(json.data) && json.data.length > 0) {
-        // Normalisasi status Bon dari tag [BON] di catatan agar tersinkronisasi antar perangkat
         const normalizedExpenses: ExpenseItem[] = json.data.map((item: ExpenseItem) => {
           const notesStr = item.notes || "";
           const hasBonTag = /\[bon\]/i.test(notesStr);
@@ -90,7 +141,7 @@ export default function HomePage() {
           return {
             ...item,
             notes: cleanNotes,
-            paymentStatus: hasBonTag ? "Bon / Tempo" : (item.paymentStatus || "Lunas"),
+            paymentStatus: hasBonTag ? "Bon / Tempo" : item.paymentStatus || "Lunas",
           };
         });
 
@@ -101,7 +152,6 @@ export default function HomePage() {
           localStorage.setItem("local_budgets", JSON.stringify(json.budgets));
         }
 
-        // Auto-sinkronisasi kategori dari Google Spreadsheet (transaksi & budget sheet)
         const sheetCategories = new Set<string>();
         json.data.forEach((item: ExpenseItem) => {
           if (item.category && typeof item.category === "string" && item.category.trim()) {
@@ -118,7 +168,7 @@ export default function HomePage() {
 
         setCustomCategories((prev) => {
           const nonDefaultSheetCats = Array.from(sheetCategories).filter(
-            (c) => !CATEGORIES.includes(c as typeof CATEGORIES[number])
+            (c) => !CATEGORIES.includes(c as (typeof CATEGORIES)[number])
           );
           const combined = Array.from(new Set([...prev, ...nonDefaultSheetCats]));
           localStorage.setItem("custom_categories", JSON.stringify(combined));
@@ -155,17 +205,21 @@ export default function HomePage() {
       if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
       setReminderSettings(loadedReminder);
       setTodayKey(initialToday);
-      if (shouldOpenFormTab) setMobileTab("form");
+      if (shouldOpenFormTab) setIsExpenseFormOpen(true);
       setScriptUrl(savedUrl);
 
       try {
         const savedCategories: unknown = JSON.parse(savedCategoriesRaw || "[]");
         if (Array.isArray(savedCategories)) {
-          setCustomCategories(savedCategories.filter((value): value is string => typeof value === "string"));
+          setCustomCategories(
+            savedCategories.filter((value): value is string => typeof value === "string")
+          );
         }
         const savedHidden: unknown = JSON.parse(savedHiddenRaw || "[]");
         if (Array.isArray(savedHidden)) {
-          setHiddenCategories(savedHidden.filter((value): value is string => typeof value === "string"));
+          setHiddenCategories(
+            savedHidden.filter((value): value is string => typeof value === "string")
+          );
         }
       } catch (error) {
         console.error("Gagal membaca kategori kustom", error);
@@ -183,7 +237,8 @@ export default function HomePage() {
       if (savedBudgets) {
         try {
           const parsedB: unknown = JSON.parse(savedBudgets);
-          if (Array.isArray(parsedB) && parsedB.length > 0) setBudgets(parsedB as BudgetCategory[]);
+          if (Array.isArray(parsedB) && parsedB.length > 0)
+            setBudgets(parsedB as BudgetCategory[]);
         } catch (e) {
           console.error("Failed to parse local budgets", e);
         }
@@ -196,7 +251,9 @@ export default function HomePage() {
             setExpenses(parsed as ExpenseItem[]);
             const extraCats = parsed
               .map((item) =>
-                item && typeof item === "object" ? (item as { category?: unknown }).category : undefined
+                item && typeof item === "object"
+                  ? (item as { category?: unknown }).category
+                  : undefined
               )
               .filter(
                 (c): c is string =>
@@ -226,6 +283,16 @@ export default function HomePage() {
 
     return () => window.clearTimeout(initTimer);
   }, [fetchSpreadsheetData]);
+
+  // Close Expense Form modal on Escape
+  useEffect(() => {
+    if (!isExpenseFormOpen && !editingExpense) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeExpenseForm();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isExpenseFormOpen, editingExpense, closeExpenseForm]);
 
   // Watcher pengingat catat keuangan
   useEffect(() => {
@@ -279,6 +346,11 @@ export default function HomePage() {
     return expenses.filter((item) => getDateKey(item.date) === todayKey).length;
   }, [expenses, todayKey]);
 
+  const projectMetrics = useMemo(
+    () => computeProjectMetrics(expenses, budgets, incomes),
+    [expenses, budgets, incomes]
+  );
+
   const handleSaveReminderSettings = (next: ReminderSettings) => {
     setReminderSettings(next);
     saveReminderSettings(next);
@@ -303,9 +375,10 @@ export default function HomePage() {
     setIsReminderBannerVisible(false);
   };
 
-  // Gabungkan kategori bawaan, kategori kustom, serta kategori dari transaksi & budget Google Sheets (Disusun A-Z)
   const categories = useMemo(() => {
-    const hiddenSet = new Set(hiddenCategories.map((c) => c.toLocaleLowerCase("id-ID")));
+    const hiddenSet = new Set(
+      hiddenCategories.map((c) => c.toLocaleLowerCase("id-ID"))
+    );
     const set = new Set<string>(CATEGORIES);
     customCategories.forEach((c) => {
       if (c && c.trim()) set.add(c.trim());
@@ -334,7 +407,9 @@ export default function HomePage() {
     const next = Array.from(new Set([...customCategories, trimmed]));
     setCustomCategories(next);
     localStorage.setItem("custom_categories", JSON.stringify(next));
-    const nextHidden = hiddenCategories.filter((c) => c.toLocaleLowerCase("id-ID") !== trimmed.toLocaleLowerCase("id-ID"));
+    const nextHidden = hiddenCategories.filter(
+      (c) => c.toLocaleLowerCase("id-ID") !== trimmed.toLocaleLowerCase("id-ID")
+    );
     if (nextHidden.length !== hiddenCategories.length) {
       setHiddenCategories(nextHidden);
       localStorage.setItem("hidden_categories", JSON.stringify(nextHidden));
@@ -345,13 +420,8 @@ export default function HomePage() {
       try {
         await fetch(scriptUrl, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "add_category",
-            category: trimmed,
-          }),
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "add_category", category: trimmed }),
         });
       } catch (err) {
         console.error("Gagal sinkronkan kategori ke Google Spreadsheet", err);
@@ -366,7 +436,9 @@ export default function HomePage() {
     const nextCustom = Array.from(
       new Set([
         ...customCategories.filter((c) => c !== oldName),
-        ...(CATEGORIES.includes(trimmedNew as typeof CATEGORIES[number]) ? [] : [trimmedNew]),
+        ...(CATEGORIES.includes(trimmedNew as (typeof CATEGORIES)[number])
+          ? []
+          : [trimmedNew]),
       ])
     );
     setCustomCategories(nextCustom);
@@ -374,8 +446,12 @@ export default function HomePage() {
 
     const nextHidden = Array.from(
       new Set([
-        ...hiddenCategories.filter((c) => c.toLocaleLowerCase("id-ID") !== trimmedNew.toLocaleLowerCase("id-ID")),
-        ...(CATEGORIES.includes(oldName as typeof CATEGORIES[number]) ? [oldName] : []),
+        ...hiddenCategories.filter(
+          (c) => c.toLocaleLowerCase("id-ID") !== trimmedNew.toLocaleLowerCase("id-ID")
+        ),
+        ...(CATEGORIES.includes(oldName as (typeof CATEGORIES)[number])
+          ? [oldName]
+          : []),
       ])
     );
     setHiddenCategories(nextHidden);
@@ -455,13 +531,8 @@ export default function HomePage() {
       try {
         await fetch(scriptUrl, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "delete_category",
-            category: name,
-          }),
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete_category", category: name }),
         });
       } catch (err) {
         console.error("Gagal hapus kategori di Google Spreadsheet", err);
@@ -475,7 +546,9 @@ export default function HomePage() {
     localStorage.setItem("app_theme", next);
   };
 
-  const handleAddExpense = async (newExpData: Omit<ExpenseItem, "id" | "createdAt">) => {
+  const handleAddExpense = async (
+    newExpData: Omit<ExpenseItem, "id" | "createdAt">
+  ) => {
     const newId = "EXP-" + new Date().getTime();
     const newExpense: ExpenseItem = {
       ...newExpData,
@@ -487,25 +560,22 @@ export default function HomePage() {
     setExpenses(updated);
     localStorage.setItem("local_expenses", JSON.stringify(updated));
     showToast("✓ Pengeluaran baru berhasil disimpan!");
+    setIsExpenseFormOpen(false);
 
     if (scriptUrl) {
       setIsLoading(true);
       try {
         const cloudPayload = {
           ...newExpense,
-          notes: newExpense.paymentStatus === "Bon / Tempo"
-            ? `[BON] ${newExpense.notes || ""}`.trim()
-            : (newExpense.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
+          notes:
+            newExpense.paymentStatus === "Bon / Tempo"
+              ? `[BON] ${newExpense.notes || ""}`.trim()
+              : (newExpense.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
         };
         await fetch(scriptUrl, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "add",
-            data: cloudPayload,
-          }),
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "add", data: cloudPayload }),
         });
         setSyncStatus("synced");
       } catch (err) {
@@ -517,7 +587,9 @@ export default function HomePage() {
     }
   };
 
-  const handleAddExpensesBatch = async (newItems: Omit<ExpenseItem, "id" | "createdAt">[]) => {
+  const handleAddExpensesBatch = async (
+    newItems: Omit<ExpenseItem, "id" | "createdAt">[]
+  ) => {
     if (newItems.length === 0) return;
     const baseTime = Date.now();
     const createdAt = new Date().toISOString();
@@ -545,18 +617,13 @@ export default function HomePage() {
           };
           await fetch(scriptUrl, {
             method: "POST",
-            headers: {
-              "Content-Type": "text/plain;charset=utf-8",
-            },
-            body: JSON.stringify({
-              action: "add",
-              data: cloudPayload,
-            }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "add", data: cloudPayload }),
           });
         }
         setSyncStatus("synced");
       } catch (err) {
-        console.error("Gagal kirim batch WA ke Google Spreadsheet", err);
+        console.error("Gagal kirim batch ke Google Spreadsheet", err);
         setSyncStatus("error");
       } finally {
         setIsLoading(false);
@@ -577,46 +644,32 @@ export default function HomePage() {
       try {
         const cloudPayload = {
           ...updatedExp,
-          notes: updatedExp.paymentStatus === "Bon / Tempo"
-            ? `[BON] ${updatedExp.notes || ""}`.trim()
-            : (updatedExp.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
+          notes:
+            updatedExp.paymentStatus === "Bon / Tempo"
+              ? `[BON] ${updatedExp.notes || ""}`.trim()
+              : (updatedExp.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
         };
 
         const res = await fetch(scriptUrl, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "edit",
-            data: cloudPayload,
-          }),
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "edit", data: cloudPayload }),
         });
         const resJson = await res.json().catch(() => null);
 
-        // Fallback untuk deployment Google Apps Script versi lama yang belum mengenal action "edit":
-        // Gunakan kombinasi delete row lama + add data baru yang 100% didukung script lama!
         if (!resJson || resJson.status === "error" || resJson.status === "not_found") {
-          console.warn("Script cloud belum mendukung 'edit' langsung. Menjalankan fallback delete + add...");
+          console.warn(
+            "Script cloud belum mendukung 'edit' langsung. Menjalankan fallback delete + add..."
+          );
           await fetch(scriptUrl, {
             method: "POST",
-            headers: {
-              "Content-Type": "text/plain;charset=utf-8",
-            },
-            body: JSON.stringify({
-              action: "delete",
-              id: updatedExp.id,
-            }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "delete", id: updatedExp.id }),
           });
           await fetch(scriptUrl, {
             method: "POST",
-            headers: {
-              "Content-Type": "text/plain;charset=utf-8",
-            },
-            body: JSON.stringify({
-              action: "add",
-              data: cloudPayload,
-            }),
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "add", data: cloudPayload }),
           });
         }
         setSyncStatus("synced");
@@ -637,6 +690,7 @@ export default function HomePage() {
 
     if (editingExpense && editingExpense.id === id) {
       setEditingExpense(null);
+      setIsExpenseFormOpen(false);
     }
 
     if (scriptUrl) {
@@ -644,13 +698,8 @@ export default function HomePage() {
       try {
         await fetch(scriptUrl, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "delete",
-            id: id,
-          }),
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "delete", id }),
         });
         setSyncStatus("synced");
       } catch (err) {
@@ -671,12 +720,9 @@ export default function HomePage() {
     showToast(`Status diubah jadi: ${nextStatus}`);
   };
 
-  const totalExpenses = useMemo(
-    () => expenses.reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0),
-    [expenses]
-  );
-
-  const handleAddIncome = async (newIncData: Omit<IncomeItem, "id" | "createdAt">) => {
+  const handleAddIncome = async (
+    newIncData: Omit<IncomeItem, "id" | "createdAt">
+  ) => {
     const newIncome: IncomeItem = {
       ...newIncData,
       id: "INC-" + new Date().getTime(),
@@ -699,7 +745,10 @@ export default function HomePage() {
         if (json && json.status === "success") {
           setSyncStatus("synced");
         } else if (json && json.message === "Aksi tidak dikenali") {
-          showToast("Tersimpan lokal. Update Apps Script agar Uang Masuk sinkron ke Sheets.", "info");
+          showToast(
+            "Tersimpan lokal. Update Apps Script agar Uang Masuk sinkron ke Sheets.",
+            "info"
+          );
         }
       } catch (err) {
         console.error("Gagal kirim uang masuk ke Google Spreadsheet", err);
@@ -711,7 +760,9 @@ export default function HomePage() {
   };
 
   const handleUpdateIncome = async (updatedInc: IncomeItem) => {
-    const updated = incomes.map((item) => (item.id === updatedInc.id ? updatedInc : item));
+    const updated = incomes.map((item) =>
+      item.id === updatedInc.id ? updatedInc : item
+    );
     setIncomes(updated);
     localStorage.setItem("local_incomes", JSON.stringify(updated));
     showToast("✓ Catatan uang masuk berhasil diperbarui!");
@@ -773,327 +824,416 @@ export default function HomePage() {
     }
   };
 
+  const handleNavigateTransactions = (statusFilter: "ALL" | "Lunas" | "Bon" = "ALL") => {
+    setTransactionStatusFilter(statusFilter);
+    setTransactionSearchTerm("");
+    setTransactionCategoryFilter("ALL");
+    setTransactionDateFrom("");
+    setTransactionDateTo("");
+    setFilterTrigger((n) => n + 1);
+    setFinanceSubTab("transactions");
+    setActiveSection("finance");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleOpenSearchInTransactions = (next: {
+    query: string;
+    status: "ALL" | "Lunas" | "Bon";
+    category: string;
+    dateFrom: string;
+    dateTo: string;
+  }) => {
+    setTransactionSearchTerm(next.query);
+    setTransactionStatusFilter(next.status);
+    setTransactionCategoryFilter(next.category);
+    setTransactionDateFrom(next.dateFrom);
+    setTransactionDateTo(next.dateTo);
+    setFilterTrigger((n) => n + 1);
+    setFinanceSubTab("transactions");
+    setActiveSection("finance");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleRecordContractorWeek = (nextWeekNo: number) => {
+    openExpenseForm({
+      category: CONTRACTOR_CATEGORY,
+      itemName: "Upah tenaga kerja pembangunan rumah",
+      qty: 3,
+      unit: "pekerja",
+      unitPrice: 1000000,
+      paymentStatus: "Lunas",
+      weekNo: nextWeekNo,
+      nonce: Date.now(),
+    });
+  };
+
+  const showExpenseModal = isExpenseFormOpen || editingExpense !== null;
+
   return (
-    <div data-theme={theme} className="app-shell min-h-screen bg-[#080c15] text-slate-100 pb-24 md:pb-16 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950">
+    <div
+      data-theme={theme}
+      className="app-shell min-h-[100dvh] pb-24 md:pb-28 font-sans antialiased"
+    >
       {/* Floating Global Toast Notification */}
       {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl shadow-2xl border border-emerald-500/50 bg-[#0c1222] text-white animate-in fade-in slide-in-from-top-3 duration-200">
-          <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${
+        <div
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-lg border max-w-[92vw]"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor:
               toast.type === "error"
-                ? "bg-rose-500/20 text-rose-400"
+                ? "var(--danger)"
                 : toast.type === "info"
-                ? "bg-slate-700 text-slate-300"
-                : "bg-emerald-500/25 text-emerald-400"
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-          <span className="text-xs sm:text-sm font-bold text-slate-100">{toast.message}</span>
+                ? "var(--border-strong)"
+                : "var(--mint)",
+            color: "var(--text-primary)",
+          }}
+        >
+          <CheckCircle2
+            className="w-4 h-4 shrink-0"
+            style={{
+              color:
+                toast.type === "error"
+                  ? "var(--danger-text)"
+                  : toast.type === "info"
+                  ? "var(--text-secondary)"
+                  : "var(--mint-text)",
+            }}
+          />
+          <span className="text-xs sm:text-sm font-semibold">{toast.message}</span>
         </div>
       )}
 
-      {/* Top Header Glass */}
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#080c15]/90 border-b border-slate-800/80">
-        <div className="max-w-7xl xl:max-w-[1380px] mx-auto px-4 py-3 flex items-center justify-between max-sm:flex-wrap gap-y-2">
-          <div className="flex items-center gap-2.5 max-sm:w-full">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 flex items-center justify-center font-bold shadow-lg shadow-emerald-500/20">
-              <Home className="w-5 h-5" />
+      {/* Simplified Compact Header */}
+      <header className="sticky top-0 z-30 dash-header">
+        <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="force-white w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "var(--mint)",
+                color: "#ffffff",
+              }}
+            >
+              <Home className="w-[18px] h-[18px]" />
             </div>
-            <div>
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5">
-                Bangun Rumah
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Nahel
-                </span>
+            <div className="min-w-0">
+              <h1
+                className="text-[15px] font-bold tracking-tight truncate leading-tight"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Bangun Rumah Nahel
               </h1>
-              <p className="text-[10px] sm:text-[11px] text-slate-400">
+              <p
+                className="text-[11px] truncate leading-tight mt-0.5"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Jl. Petani Gg. Ibrahim, Pontianak
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between max-sm:gap-1">
-            <button type="button" onClick={toggleTheme} aria-label={`Aktifkan mode ${theme === "dark" ? "terang" : "gelap"}`} className="min-h-11 min-w-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-slate-200 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer" title={`Mode ${theme === "dark" ? "terang" : "gelap"}`}>
-              {theme === "dark" ? <Sun className="mx-auto h-5 w-5" /> : <Moon className="mx-auto h-5 w-5" />}
-            </button>
-            <button type="button" onClick={() => setIsCategoriesOpen(true)} className="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold text-slate-200 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-emerald-400 flex items-center gap-2 cursor-pointer" title="Kelola kategori">
-              <Tags className="h-4 w-4" /><span className="hidden sm:inline">Kategori</span>
-            </button>
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsReminderOpen(true)}
-              aria-label="Pengingat Catat Keuangan"
-              title="Atur pengingat catat keuangan"
-              className="relative min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold text-slate-200 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-emerald-400 flex items-center gap-2 cursor-pointer"
+              aria-label="Notifikasi & Pengingat"
+              title="Notifikasi & Pengingat"
+              className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-75 cursor-pointer"
+              style={{
+                backgroundColor: "var(--bg-subtle)",
+                color: "var(--text-secondary)",
+              }}
             >
-              <Bell className="h-4 w-4 text-emerald-400" />
-              <span className="hidden sm:inline">Pengingat</span>
-              {reminderSettings.enabled && (
+              <Bell className="w-[18px] h-[18px]" />
+              {(reminderSettings.enabled || isReminderBannerVisible) && (
                 <span
                   aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-emerald-400"
+                  className="absolute top-2 right-2 w-2 h-2 rounded-full"
+                  style={{
+                    backgroundColor: isReminderBannerVisible
+                      ? "var(--orange)"
+                      : "var(--mint)",
+                  }}
                 />
               )}
             </button>
-            {/* Status Sync Badge */}
-            <div
-              onClick={() => setIsSettingsOpen(true)}
-              className="cursor-pointer hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold glass-card hover:bg-white/[0.06] transition-colors"
-            >
-              {syncStatus === "synced" ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-emerald-300">Sheets Terhubung</span>
-                </>
-              ) : syncStatus === "syncing" ? (
-                <>
-                  <RefreshCw className="w-3 h-3 text-amber-400 animate-spin" />
-                  <span className="text-amber-300">Sinkron...</span>
-                </>
-              ) : syncStatus === "error" ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-rose-400" />
-                  <span className="text-rose-300">Gagal Sinkron</span>
-                </>
-              ) : (
-                <>
-                  <Database className="w-3 h-3 text-slate-400" />
-                  <span className="text-slate-400">Mode Lokal</span>
-                </>
-              )}
-            </div>
 
-            {/* Refresh Button */}
-            {scriptUrl && (
-              <button
-                type="button"
-                onClick={() => fetchSpreadsheetData(scriptUrl)}
-                disabled={isLoading}
-                aria-label="Tarik Data Terbaru dari Spreadsheet"
-                title="Tarik Data Terbaru dari Spreadsheet"
-                className="min-h-11 min-w-11 p-2 glass-card hover:bg-white/[0.08] text-slate-300 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
-              >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-emerald-400" : ""}`} />
-              </button>
-            )}
-
-            {/* Tombol Rekap Upah Tukang (KJ) */}
-            <button
-              type="button"
-              onClick={() => setIsLaborRecapOpen(true)}
-              className="min-h-11 flex items-center gap-1.5 text-xs font-bold px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 rounded-xl transition-all cursor-pointer"
-              title="Rekapitulasi Pembayaran Mingguan Jasa Bangun (Spreadsheet)"
-            >
-              <Hammer className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Rekap Upah Tukang</span>
-              <span className="sm:hidden">Rekap KJ</span>
-            </button>
-
-            {/* Settings Button */}
             <button
               type="button"
               onClick={() => setIsSettingsOpen(true)}
-              className="min-h-11 flex items-center gap-1.5 text-xs font-bold px-3 py-2 bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-slate-950 rounded-xl shadow-md transition-all cursor-pointer glow-emerald"
+              aria-label="Pengaturan & Integrasi"
+              title="Pengaturan & Integrasi"
+              className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-75 cursor-pointer"
+              style={{
+                backgroundColor: "var(--bg-subtle)",
+                color: "var(--text-secondary)",
+              }}
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Google Sheets</span>
+              <Settings className="w-[18px] h-[18px]" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-7xl xl:max-w-[1380px] mx-auto px-3.5 sm:px-6 mt-4 sm:mt-6 space-y-4 sm:space-y-6">
-        {/* Banner Pengingat Catat Keuangan */}
+      {/* Main Content Container */}
+      <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+        {/* Compact Reminder Banner (only when active & due) */}
         {isReminderBannerVisible && (
           <section
             role="status"
             aria-label="Pengingat Catat Keuangan"
-            className="glass-panel rounded-2xl p-3.5 sm:p-4 border border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-2xl p-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{
+              backgroundColor: "var(--orange-soft)",
+              borderColor: "transparent",
+            }}
           >
-            <div className="flex items-start sm:items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                <Bell className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-white">
-                  Pengingat Catat Keuangan ({reminderSettings.time})
-                </p>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  {reminderSettings.note || DEFAULT_REMINDER_SETTINGS.note}
-                </p>
-              </div>
+            <div className="min-w-0">
+              <p
+                className="text-xs font-bold"
+                style={{ color: "var(--orange-text)" }}
+              >
+                Pengingat Catat Keuangan ({reminderSettings.time})
+              </p>
+              <p
+                className="text-xs mt-0.5"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {reminderSettings.note || DEFAULT_REMINDER_SETTINGS.note}
+              </p>
             </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  setMobileTab("form");
                   setIsReminderBannerVisible(false);
-                  window.scrollTo({ top: 120, behavior: "smooth" });
+                  openExpenseForm();
                 }}
-                className="min-h-10 px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold cursor-pointer"
+                className="force-white px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                style={{ backgroundColor: "var(--mint)", color: "#ffffff" }}
               >
-                Catat Sekarang
+                Catat
               </button>
               <button
                 type="button"
                 onClick={handleSnoozeReminder}
-                className="min-h-10 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  color: "var(--text-secondary)",
+                }}
               >
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                Tunda 1 Jam
+                <Clock className="w-3 h-3" />
+                1 Jam
               </button>
               <button
                 type="button"
                 onClick={handleDismissReminderToday}
-                className="min-h-10 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                aria-label="Tutup pengingat hari ini"
+                className="p-1.5 rounded-xl cursor-pointer"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  color: "var(--text-muted)",
+                }}
               >
                 <X className="w-3.5 h-3.5" />
-                Tutup Hari Ini
               </button>
             </div>
           </section>
         )}
 
-        {/* Banner Target Budget & Tukang */}
-        <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] uppercase font-bold px-2 py-0.5 rounded-md">
-                RAB 2 Lantai
-              </span>
-              <span className="text-[11px] text-slate-400">Pondasi 1 Lt (37,5 m²) + 2 Lt (80 m²)</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-white">
-              Target Bangun: Rp 357 Juta (Pesimis: Rp 381,6 Juta)
-            </h2>
-            <p className="text-[11px] sm:text-xs text-slate-300">
-              Jasa Tukang Pemborongan Terkunci: <span className="text-emerald-400 font-bold">Rp 110.000.000,-</span>
-            </p>
-          </div>
+        {/* Active Module Content */}
+        {activeSection === "home" && (
+          <HomeDashboard
+            metrics={projectMetrics}
+            onOpenSearch={() => setIsSearchOpen(true)}
+            onOpenCashAccounts={() => {
+              setFinanceSubTab("cash");
+              setActiveSection("finance");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onOpenTransactions={handleNavigateTransactions}
+            onOpenWorkforce={() => {
+              setProjectSubTab("workforce");
+              setActiveSection("project");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onOpenReports={() => {
+              setActiveSection("reports");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onSelectTransaction={(item) => {
+              setPrefillData(null);
+              setEditingExpense(item);
+              setIsExpenseFormOpen(true);
+            }}
+            onMarkPaid={handleTogglePaymentStatus}
+            onAddNewExpense={() => openExpenseForm()}
+            onRecordNextContractorWeek={handleRecordContractorWeek}
+          />
+        )}
 
-          <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
-            <button
-              type="button"
-              onClick={() => {
-                setReceiptInitialImage(null);
-                setIsReceiptImportOpen(true);
+        {activeSection === "finance" && (
+          <FinanceSection
+            activeSubTab={financeSubTab}
+            onChangeSubTab={setFinanceSubTab}
+            expenses={expenses}
+            incomes={incomes}
+            categories={categories}
+            metrics={projectMetrics}
+            isLoading={isLoading}
+            externalStatusFilter={transactionStatusFilter}
+            externalSearchTerm={transactionSearchTerm}
+            externalCategoryFilter={transactionCategoryFilter}
+            externalDateFrom={transactionDateFrom}
+            externalDateTo={transactionDateTo}
+            filterTrigger={filterTrigger}
+            onAddExpense={() => openExpenseForm()}
+            onEditExpense={(item) => {
+              setPrefillData(null);
+              setEditingExpense(item);
+              setIsExpenseFormOpen(true);
+            }}
+            onDeleteExpense={handleDeleteExpense}
+            onTogglePaymentStatus={handleTogglePaymentStatus}
+            onOpenIncomeModal={() => setIsIncomeOpen(true)}
+            onDeleteIncome={handleDeleteIncome}
+            onOpenReceiptImport={() => {
+              setReceiptInitialImage(null);
+              setIsReceiptImportOpen(true);
+            }}
+            onOpenWhatsAppImport={() => setIsWhatsAppImportOpen(true)}
+          />
+        )}
+
+        {activeSection === "project" && (
+          <ProjectSection
+            activeSubTab={projectSubTab}
+            onChangeSubTab={setProjectSubTab}
+            expenses={expenses}
+            metrics={projectMetrics}
+            onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
+            onOpenCalculator={() => setIsCalcOpen(true)}
+            onRecordNextContractorWeek={handleRecordContractorWeek}
+            onPrintLaborReceipt={(item) => setRecapReceiptItem(item)}
+          />
+        )}
+
+        {activeSection === "reports" && (
+          <ReportsSection
+            expenses={expenses}
+            metrics={projectMetrics}
+            onOpenBudgetBreakdown={() => setIsBudgetBreakdownOpen(true)}
+            onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
+          />
+        )}
+      </main>
+
+      {/* Single Unified Bottom Navigation Bar */}
+      <BottomNav
+        activeSection={activeSection}
+        onSelectSection={(section) => {
+          setActiveSection(section);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onOpenQuickActions={() => setIsQuickActionOpen((prev) => !prev)}
+        isQuickActionOpen={isQuickActionOpen}
+      />
+
+      {/* Search Transactions Modal */}
+      <TransactionSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        expenses={expenses}
+        incomes={incomes}
+        categories={categories}
+        onSelectExpense={(item) => {
+          setPrefillData(null);
+          setEditingExpense(item);
+          setIsExpenseFormOpen(true);
+        }}
+        onSelectIncome={() => setIsIncomeOpen(true)}
+        onMarkPaid={handleTogglePaymentStatus}
+        onOpenInTransactions={handleOpenSearchInTransactions}
+      />
+
+      {/* Quick Actions Sheet (triggered by floating central + button) */}
+      <QuickActionSheet
+        isOpen={isQuickActionOpen}
+        onClose={() => setIsQuickActionOpen(false)}
+        unpaidItems={projectMetrics.unpaidItems}
+        nextContractorWeek={projectMetrics.contractorMetric.nextWeekNo}
+        onAddExpense={() => openExpenseForm()}
+        onAddIncome={() => setIsIncomeOpen(true)}
+        onUploadReceipt={() => {
+          setReceiptInitialImage(null);
+          setIsReceiptImportOpen(true);
+        }}
+        onMarkPaid={handleTogglePaymentStatus}
+        onRecordContractorPayment={handleRecordContractorWeek}
+        onRecordDirectPayment={() =>
+          openExpenseForm({ paymentStatus: "Lunas", nonce: Date.now() })
+        }
+      />
+
+      {/* Expense Form Sheet / Modal (reuses existing ExpenseForm component) */}
+      {showExpenseModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingExpense ? "Edit Pengeluaran" : "Tambah Pengeluaran"}
+          onClick={closeExpenseForm}
+        >
+          <div
+            className="w-full sm:max-w-xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl relative"
+            style={{
+              backgroundColor: "var(--bg-canvas)",
+              paddingBottom: "env(safe-area-inset-bottom, 0px)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="sticky top-0 z-10 px-4 py-3 flex items-center justify-between border-b"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
               }}
-              className="text-xs font-bold px-3 py-2 min-h-10 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-xl transition-colors border border-amber-500/40 flex items-center gap-1.5 cursor-pointer shadow-sm"
             >
-              <ScanText className="w-3.5 h-3.5 text-amber-400" />
-              Upload Nota
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsWhatsAppImportOpen(true)}
-              className="text-xs font-bold px-3 py-2 min-h-10 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded-xl transition-colors border border-emerald-500/40 flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <MessageSquareText className="w-3.5 h-3.5 text-emerald-400" />
-              Impor Chat WA
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsIncomeOpen(true)}
-              className="text-xs font-bold px-3 py-2 min-h-10 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded-xl transition-colors border border-emerald-500/40 flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Landmark className="w-3.5 h-3.5 text-emerald-400" />
-              + Uang Masuk (BCA Audi)
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsLaborRecapOpen(true)}
-              className="text-xs font-bold px-3 py-2 min-h-10 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-xl transition-colors border border-amber-500/40 flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <ClipboardList className="w-3.5 h-3.5 text-amber-400" />
-              Rekap Mingguan Tukang →
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              className="text-xs font-medium px-3 py-2 min-h-10 glass-card hover:bg-white/[0.08] text-slate-300 rounded-xl transition-colors border border-white/10 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Settings className="w-3.5 h-3.5 text-slate-400" />
-              Koneksi Sheets
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation Segmented Tabs (Visible on screens < lg) */}
-        <div className="flex lg:hidden bg-slate-900/80 p-1 rounded-2xl border border-white/10 glass-panel">
-          <button
-            type="button"
-            onClick={() => setMobileTab("dashboard")}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
-              mobileTab === "dashboard"
-                ? "bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <LayoutDashboard className="w-3.5 h-3.5" />
-            Ringkasan
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab("form")}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
-              mobileTab === "form"
-                ? "bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            {editingExpense ? "Edit" : "+ Input"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab("list")}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
-              mobileTab === "list"
-                ? "bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 shadow-md"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <ListOrdered className="w-3.5 h-3.5" />
-            Transaksi ({expenses.length})
-          </button>
-        </div>
-
-        {/* Desktop Layout Grid (Visible always on lg, controlled by tabs on mobile) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Column: Budget Summary */}
-          <div className={`lg:col-span-6 xl:col-span-7 space-y-6 ${mobileTab !== "dashboard" ? "hidden lg:block" : ""}`}>
-            <BudgetSummary
-              incomes={incomes}
-              onOpenIncomeModal={() => setIsIncomeOpen(true)}
-              expenses={expenses}
-              budgets={budgets}
-            />
-            <SpendingPieChart
-              expenses={expenses}
-              onOpenBudgetBreakdown={() => setIsBudgetBreakdownOpen(true)}
-            />
-          </div>
-
-          {/* Right Column: Expense Form */}
-          <div className={`lg:col-span-6 xl:col-span-5 ${mobileTab !== "form" ? "hidden lg:block" : ""}`}>
-            <div className="sticky top-20">
+              <span
+                className="text-sm font-bold"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {editingExpense ? "Edit Transaksi" : "Catat Pengeluaran"}
+              </span>
+              <button
+                type="button"
+                onClick={closeExpenseForm}
+                aria-label="Tutup form pengeluaran"
+                className="p-1.5 rounded-lg cursor-pointer"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 sm:p-4">
               <ExpenseForm
                 onAddExpense={handleAddExpense}
-                onUpdateExpense={handleUpdateExpense}
-                editingExpense={editingExpense}
-                onCancelEdit={() => {
-                  setEditingExpense(null);
-                  setPrefillData(null);
+                onUpdateExpense={async (updatedExp) => {
+                  await handleUpdateExpense(updatedExp);
+                  closeExpenseForm();
                 }}
+                editingExpense={editingExpense}
+                onCancelEdit={closeExpenseForm}
                 onClearPrefill={() => setPrefillData(null)}
                 onOpenCalculator={() => setIsCalcOpen(true)}
-                onOpenWhatsAppImport={() => setIsWhatsAppImportOpen(true)}
+                onOpenWhatsAppImport={() => {
+                  closeExpenseForm();
+                  setIsWhatsAppImportOpen(true);
+                }}
                 onOpenReceiptImport={(initialImageDataUrl) => {
+                  closeExpenseForm();
                   setReceiptInitialImage(initialImageDataUrl || null);
                   setIsReceiptImportOpen(true);
                 }}
@@ -1104,88 +1244,32 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+      )}
 
-        {/* Expense History List (Always visible on desktop, tab-controlled on mobile) */}
-        <div className={`space-y-3 pt-2 ${mobileTab !== "list" ? "hidden lg:block" : ""}`}>
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-              Daftar Transaksi
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-emerald-500/20">
-                {expenses.length} transaksi
-              </span>
-            </h3>
-          </div>
-
-          <ExpenseList
-            expenses={expenses}
-            onDeleteExpense={handleDeleteExpense}
-            onEditExpense={(item) => {
-              setPrefillData(null);
-              setEditingExpense(item);
-              setMobileTab("form");
-              window.scrollTo({ top: 120, behavior: "smooth" });
-            }}
-            onTogglePaymentStatus={handleTogglePaymentStatus}
-            isLoading={isLoading}
-            categories={categories}
-          />
-        </div>
-      </main>
-
-      {/* Floating Bottom Bar for Quick Mobile Access */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090d16]/90 backdrop-blur-xl border-t border-white/10 px-6 py-2.5 flex items-center justify-around">
-        <button
-          type="button"
-          onClick={() => setMobileTab("dashboard")}
-          className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
-            mobileTab === "dashboard" ? "text-emerald-400" : "text-slate-400"
-          }`}
-        >
-          <LayoutDashboard className="w-5 h-5" />
-          <span>Budget</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMobileTab("form")}
-          className="flex flex-col items-center -mt-5 cursor-pointer"
-        >
-          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg glow-emerald font-bold">
-            <PlusCircle className="w-6 h-6" />
-          </div>
-          <span className="text-[10px] font-bold text-white mt-1">Catat</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMobileTab("list")}
-          className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
-            mobileTab === "list" ? "text-emerald-400" : "text-slate-400"
-          }`}
-        >
-          <ListOrdered className="w-5 h-5" />
-          <span>Transaksi</span>
-        </button>
-      </div>
-
-      {/* Material Quick Calculator Modal */}
+      {/* Existing Modals (100% preserved & functional) */}
       <MaterialCalculatorModal
         isOpen={isCalcOpen}
         onClose={() => setIsCalcOpen(false)}
         onApplyCalculation={(data) => {
-          setPrefillData(data);
-          setMobileTab("form");
           setIsCalcOpen(false);
-          window.scrollTo({ top: 120, behavior: "smooth" });
+          openExpenseForm({ ...data, nonce: Date.now() });
         }}
       />
 
-      {/* Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         scriptUrl={scriptUrl}
         onSaveUrl={handleSaveScriptUrl}
+        syncStatus={syncStatus}
+        isLoading={isLoading}
+        onRefreshSync={() => fetchSpreadsheetData(scriptUrl)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenCategories={() => setIsCategoriesOpen(true)}
+        onOpenReminder={() => setIsReminderOpen(true)}
+        categoryCount={categories.length}
+        reminderEnabled={reminderSettings.enabled}
       />
 
       <CategoriesModal
@@ -1202,7 +1286,7 @@ export default function HomePage() {
         isOpen={isIncomeOpen}
         onClose={() => setIsIncomeOpen(false)}
         incomes={incomes}
-        totalExpenses={totalExpenses}
+        totalExpenses={projectMetrics.actualConstructionCost}
         onAddIncome={handleAddIncome}
         onUpdateIncome={handleUpdateIncome}
         onDeleteIncome={handleDeleteIncome}
@@ -1232,8 +1316,8 @@ export default function HomePage() {
         categories={categories}
         onImportExpenses={handleAddExpensesBatch}
         onSendToForm={(draft: WhatsAppDraftTransaction) => {
-          setEditingExpense(null);
-          setPrefillData({
+          setIsWhatsAppImportOpen(false);
+          openExpenseForm({
             date: draft.date,
             category: draft.category,
             itemName: draft.itemName,
@@ -1245,8 +1329,6 @@ export default function HomePage() {
             notes: draft.notes,
             nonce: Date.now(),
           });
-          setMobileTab("form");
-          window.scrollTo({ top: 120, behavior: "smooth" });
         }}
         isLoading={isLoading}
       />
@@ -1261,8 +1343,8 @@ export default function HomePage() {
         initialImageDataUrl={receiptInitialImage}
         onImportExpenses={handleAddExpensesBatch}
         onSendToForm={(draft: WhatsAppDraftTransaction, receiptUrl?: string) => {
-          setEditingExpense(null);
-          setPrefillData({
+          setIsReceiptImportOpen(false);
+          openExpenseForm({
             date: draft.date,
             category: draft.category,
             itemName: draft.itemName,
@@ -1275,38 +1357,27 @@ export default function HomePage() {
             receiptUrl,
             nonce: Date.now(),
           });
-          setMobileTab("form");
-          window.scrollTo({ top: 120, behavior: "smooth" });
         }}
         isLoading={isLoading}
       />
 
-      {/* Rekapitulasi Pembayaran Mingguan Jasa Bangun (Spreadsheet) Modal */}
       <LaborWeeklyRecapModal
         isOpen={isLaborRecapOpen}
         onClose={() => setIsLaborRecapOpen(false)}
         expenses={expenses}
         budgets={budgets}
         onAddNewWeek={(nextWeek) => {
-          setPrefillData({
-            category: "Jasa Tukang Borongan",
-            itemName: "Upah tenaga kerja pembangunan rumah",
-            qty: 3,
-            unit: "pekerja",
-            unitPrice: 1000000,
-            weekNo: nextWeek,
-          });
-          setMobileTab("form");
-          window.scrollTo({ top: 120, behavior: "smooth" });
+          setIsLaborRecapOpen(false);
+          handleRecordContractorWeek(nextWeek);
         }}
         onPrintKJ={(item) => {
           setRecapReceiptItem(item);
         }}
       />
 
-      {/* Modal Kuitansi KJ jika diklik dari tabel rekapitulasi */}
       {recapReceiptItem && (
         <ReceiptModal
+          key={recapReceiptItem.id}
           item={recapReceiptItem}
           onClose={() => setRecapReceiptItem(null)}
         />

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { ExpenseItem } from "@/types/expense";
 import { ReceiptModal } from "./ReceiptModal";
+import { isWithinDateRange, matchesExpenseQuery } from "@/lib/transactionSearch";
 
 interface ExpenseListProps {
   expenses: ExpenseItem[];
@@ -33,6 +34,12 @@ interface ExpenseListProps {
   onTogglePaymentStatus?: (expense: ExpenseItem) => void;
   isLoading: boolean;
   categories: string[];
+  externalStatusFilter?: "ALL" | "Lunas" | "Bon";
+  externalSearchTerm?: string;
+  externalCategoryFilter?: string;
+  externalDateFrom?: string;
+  externalDateTo?: string;
+  filterTrigger?: number;
 }
 
 interface DailyExpenseGroup {
@@ -49,14 +56,49 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
   onTogglePaymentStatus,
   isLoading,
   categories,
+  externalStatusFilter,
+  externalSearchTerm,
+  externalCategoryFilter,
+  externalDateFrom,
+  externalDateTo,
+  filterTrigger,
 }) => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const [selectedStatus, setSelectedStatus] = useState<"ALL" | "Lunas" | "Bon">("ALL");
+  const [searchTerm, setSearchTerm] = useState(externalSearchTerm || "");
+  const [selectedCategory, setSelectedCategory] = useState(
+    externalCategoryFilter || "ALL"
+  );
+  const [selectedStatus, setSelectedStatus] = useState<"ALL" | "Lunas" | "Bon">(
+    externalStatusFilter || "ALL"
+  );
+  const [dateFrom, setDateFrom] = useState(externalDateFrom || "");
+  const [dateTo, setDateTo] = useState(externalDateTo || "");
+  const [showDateFilter, setShowDateFilter] = useState(
+    Boolean(externalDateFrom || externalDateTo)
+  );
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc"); // Default: Tanggal Terbaru ke Terlama
   const [activeReceiptModal, setActiveReceiptModal] = useState<string | null>(null);
   const [selectedKuitansiItem, setSelectedKuitansiItem] = useState<ExpenseItem | null>(null);
   const [todayKey, setTodayKey] = useState<string>("");
+
+  useEffect(() => {
+    if (!filterTrigger) return;
+    const timer = window.setTimeout(() => {
+      if (externalStatusFilter !== undefined) setSelectedStatus(externalStatusFilter);
+      if (externalSearchTerm !== undefined) setSearchTerm(externalSearchTerm);
+      if (externalCategoryFilter !== undefined) setSelectedCategory(externalCategoryFilter);
+      if (externalDateFrom !== undefined) setDateFrom(externalDateFrom);
+      if (externalDateTo !== undefined) setDateTo(externalDateTo);
+      if (externalDateFrom || externalDateTo) setShowDateFilter(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [
+    externalStatusFilter,
+    externalSearchTerm,
+    externalCategoryFilter,
+    externalDateFrom,
+    externalDateTo,
+    filterTrigger,
+  ]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -71,19 +113,22 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
     .reduce((sum, e) => sum + (Number(e.totalPrice) || 0), 0);
 
   const normalizedQuery = searchTerm.trim().toLowerCase();
-  const isFiltered = normalizedQuery !== "" || selectedCategory !== "ALL" || selectedStatus !== "ALL";
+  const isFiltered =
+    normalizedQuery !== "" ||
+    selectedCategory !== "ALL" ||
+    selectedStatus !== "ALL" ||
+    dateFrom !== "" ||
+    dateTo !== "";
 
   const filteredExpenses = expenses.filter((item) => {
-    const matchSearch =
-      (item.itemName || "").toLowerCase().includes(normalizedQuery) ||
-      (item.vendor || "").toLowerCase().includes(normalizedQuery) ||
-      (item.notes || "").toLowerCase().includes(normalizedQuery);
+    const matchSearch = matchesExpenseQuery(item, searchTerm);
     const matchCategory = selectedCategory === "ALL" || item.category === selectedCategory;
     const matchStatus =
       selectedStatus === "ALL" ||
       (selectedStatus === "Bon" && item.paymentStatus === "Bon / Tempo") ||
       (selectedStatus === "Lunas" && (item.paymentStatus === "Lunas" || !item.paymentStatus));
-    return matchSearch && matchCategory && matchStatus;
+    const matchDate = isWithinDateRange(getDateKey(item.date), dateFrom, dateTo);
+    return matchSearch && matchCategory && matchStatus && matchDate;
   });
 
   // Sort by normalized YYYY-MM-DD key (keeping "unknown" at the bottom)
@@ -180,8 +225,9 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
           <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
-              type="text"
-              placeholder="Cari barang, toko, catatan..."
+              type="search"
+              enterKeyHint="search"
+              placeholder="Cari barang, toko, kategori, tanggal, nominal..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full text-xs pl-9 pr-8 py-2.5 glass-input rounded-xl focus:outline-none placeholder:text-slate-500"
@@ -211,6 +257,21 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
               <span className="font-semibold">{sortOrder === "desc" ? "Terbaru" : "Terlama"}</span>
             </button>
 
+            {/* Date Range Toggle */}
+            <button
+              type="button"
+              onClick={() => setShowDateFilter((prev) => !prev)}
+              className={`text-xs py-2 px-2.5 min-h-10 glass-input rounded-xl focus:outline-none flex items-center gap-1.5 transition-all cursor-pointer border ${
+                dateFrom || dateTo
+                  ? "border-emerald-500/50 text-emerald-400"
+                  : "border-slate-700 text-slate-200"
+              }`}
+              title="Filter berdasarkan rentang tanggal"
+            >
+              <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="font-semibold">Tanggal</span>
+            </button>
+
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as "ALL" | "Lunas" | "Bon")}
@@ -237,6 +298,48 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
             </select>
           </div>
         </div>
+
+        {/* Collapsible Date Range Filter Bar */}
+        {showDateFilter && (
+          <div className="px-3.5 sm:px-4 py-2.5 border-b border-white/5 bg-slate-900/50 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 flex-1 min-w-[130px]">
+              <label htmlFor="list-date-from" className="text-[11px] text-slate-400 shrink-0">
+                Dari
+              </label>
+              <input
+                id="list-date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full text-xs px-2.5 py-1.5 glass-input rounded-xl focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 flex-1 min-w-[130px]">
+              <label htmlFor="list-date-to" className="text-[11px] text-slate-400 shrink-0">
+                Sampai
+              </label>
+              <input
+                id="list-date-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full text-xs px-2.5 py-1.5 glass-input rounded-xl focus:outline-none"
+              />
+            </div>
+            {(dateFrom || dateTo) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFrom("");
+                  setDateTo("");
+                }}
+                className="text-xs font-semibold text-amber-400 px-2 py-1.5 rounded-lg cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Summary Bar saat Search / Filter aktif */}
         {isFiltered && sortedExpenses.length > 0 && (
@@ -423,13 +526,13 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
                         </div>
 
                         <div className="flex items-center gap-1">
-                          {/* Tombol Cetak Kuitansi PDF */}
+                          {/* Tombol Cetak / Download Kuitansi (PDF & PNG) */}
                           <button
                             type="button"
                             onClick={() => setSelectedKuitansiItem(exp)}
-                            aria-label={`Cetak kuitansi ${exp.itemName}`}
+                            aria-label={`Cetak atau download kuitansi ${exp.itemName}`}
                             className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/15 rounded-lg transition-colors cursor-pointer"
-                            title="Cetak Kuitansi Resmi (PDF)"
+                            title="Cetak / Download Kuitansi (PDF & PNG)"
                           >
                             <Printer className="w-4 h-4" />
                           </button>

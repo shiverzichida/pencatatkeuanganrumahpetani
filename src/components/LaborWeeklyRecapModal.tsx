@@ -4,7 +4,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, Printer, Hammer, Users, PlusCircle, ShieldCheck, Inbox, Download } from "lucide-react";
 import { ExpenseItem, BudgetCategory } from "@/types/expense";
 import { formatRupiah, formatDateIndo, formatDateDMonthY } from "@/lib/utils";
-import { exportLaborRecapPng } from "@/lib/pngExporter";
+import {
+  buildLaborReceiptPngPayload,
+  exportLaborRecapPng,
+  exportReceiptPng,
+  renderLaborRecapPngDataUrl,
+} from "@/lib/pngExporter";
 
 interface LaborWeeklyRecapModalProps {
   isOpen: boolean;
@@ -41,15 +46,21 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
   const laborBudget = budgets?.find((b) => b.category === "Jasa Tukang Borongan")?.budget;
   const contractValue = laborBudget && laborBudget > 0 ? laborBudget : 110000000;
   const [isExportingPng, setIsExportingPng] = useState(false);
+  const [exportingRowKey, setExportingRowKey] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        if (printPreviewUrl) setPrintPreviewUrl(null);
+        else onClose();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, printPreviewUrl]);
 
   // 100% patokan ke data input riil yang ada di database / expenses KHUSUS Kategori "Jasa Tukang Borongan"
   const { rows, totalWagePaid, nextSuggestedWeek } = useMemo(() => {
@@ -175,31 +186,82 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
   const percentOfContract = contractValue > 0 ? ((totalWagePaid / contractValue) * 100).toFixed(1) : "0";
   const percentOfAllowable = maxAllowable80 > 0 ? Math.min(100, Math.round((totalWagePaid / maxAllowable80) * 100)) : 0;
 
+  const buildPngPayload = () => ({
+    rows: rows.map((r) => ({
+      weekNo: r.weekNo,
+      startDate: r.startDate,
+      endDate: r.endDate,
+      workerCount: r.workerCount,
+      ratePerWorker: r.ratePerWorker,
+      totalWage: r.totalWage,
+      cumulativePayment: r.cumulativePayment,
+      paymentDate: r.paymentDate,
+    })),
+    contractValue,
+    totalWagePaid,
+    remainingContract,
+    maxAllowable80,
+    remainingAllowable,
+    retention20,
+    percentOfContract,
+  });
+
+  const handleOpenPrintPreview = () => {
+    if (rows.length === 0) return;
+    setExportError(null);
+    try {
+      const dataUrl = renderLaborRecapPngDataUrl(buildPngPayload());
+      setPrintPreviewUrl(dataUrl);
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Gagal menyiapkan pratinjau lembar rekapitulasi."
+      );
+    }
+  };
+
   const handleDownloadPng = async () => {
     if (rows.length === 0 || isExportingPng) return;
     setIsExportingPng(true);
+    setExportError(null);
     try {
-      await exportLaborRecapPng({
-        rows: rows.map((r) => ({
-          weekNo: r.weekNo,
-          startDate: r.startDate,
-          endDate: r.endDate,
-          workerCount: r.workerCount,
-          ratePerWorker: r.ratePerWorker,
-          totalWage: r.totalWage,
-          cumulativePayment: r.cumulativePayment,
-          paymentDate: r.paymentDate,
-        })),
-        contractValue,
-        totalWagePaid,
-        remainingContract,
-        maxAllowable80,
-        remainingAllowable,
-        retention20,
-        percentOfContract,
-      });
+      await exportLaborRecapPng(buildPngPayload());
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Gagal mengunduh gambar PNG rekapitulasi."
+      );
     } finally {
       setIsExportingPng(false);
+    }
+  };
+
+  const getEnrichedLaborItem = (row: LaborRow): ExpenseItem | null => {
+    if (!row.originalItem) return null;
+    return {
+      ...row.originalItem,
+      laborDetails: {
+        ...row.originalItem.laborDetails,
+        weekNo: row.weekNo,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        workerCount: row.workerCount,
+        ratePerWorker: row.ratePerWorker,
+      },
+    };
+  };
+
+  const handleDownloadRowReceiptPng = async (row: LaborRow, rowKey: string) => {
+    if (!row.originalItem || exportingRowKey) return;
+    setExportingRowKey(rowKey);
+    setExportError(null);
+    try {
+      const payload = buildLaborReceiptPngPayload(row.originalItem, row);
+      await exportReceiptPng(payload);
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Gagal mengunduh gambar PNG kuitansi."
+      );
+    } finally {
+      setExportingRowKey(null);
     }
   };
 
@@ -227,9 +289,9 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
             <td style="text-align: center;">${formatDMonthY(r.startDate)}</td>
             <td style="text-align: center;">${formatDMonthY(r.endDate)}</td>
             <td style="text-align: center;">${r.workerCount}</td>
-            <td style="text-align: right; font-family: monospace;">${formatRupiah(r.ratePerWorker).replace("Rp ", "")}</td>
-            <td style="text-align: right; font-family: monospace; font-weight: bold;">${formatRupiah(r.totalWage).replace("Rp ", "")}</td>
-            <td style="text-align: right; font-family: monospace; font-weight: 900; background: #f8fafc;">${formatRupiah(r.cumulativePayment).replace("Rp ", "")}</td>
+            <td style="text-align: right; font-family: monospace;">${formatRupiah(r.ratePerWorker).replace(/^Rp\s*/i, "")}</td>
+            <td style="text-align: right; font-family: monospace; font-weight: bold;">${formatRupiah(r.totalWage).replace(/^Rp\s*/i, "")}</td>
+            <td style="text-align: right; font-family: monospace; font-weight: 900; background: #f8fafc;">${formatRupiah(r.cumulativePayment).replace(/^Rp\s*/i, "")}</td>
             <td style="text-align: center; font-weight: bold;">${formatDMonthY(r.paymentDate)}</td>
           </tr>
         `
@@ -518,13 +580,13 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
 
             <button
               type="button"
-              onClick={handlePrintRecap}
+              onClick={handleOpenPrintPreview}
               disabled={rows.length === 0}
               className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 border border-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer transition-all"
-              title="Cetak format cetak A4 / PDF"
+              title="Pratinjau Cetak A4 / PDF & Download PNG"
             >
               <Printer className="w-4 h-4 text-emerald-400" />
-              <span>Cetak Rekap (PDF)</span>
+              <span>Cetak Lembar</span>
             </button>
 
             <button
@@ -538,6 +600,18 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
 
         {/* Content Body: Scrollable */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 custom-scrollbar flex-1 bg-slate-950/40">
+          {exportError && (
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold flex items-center justify-between gap-2">
+              <span>{exportError}</span>
+              <button
+                type="button"
+                onClick={() => setExportError(null)}
+                className="text-rose-300 hover:text-white cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
           
           {/* Spreadsheet Table View */}
           <div className="rounded-2xl border border-slate-700 overflow-hidden bg-[#0c1222] shadow-xl">
@@ -588,28 +662,50 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
                           {row.workerCount}
                         </td>
                         <td className="p-3 text-right font-mono text-slate-300 border-r border-slate-800 whitespace-nowrap">
-                          {formatRupiah(row.ratePerWorker).replace("Rp ", "")}
+                          {formatRupiah(row.ratePerWorker).replace(/^Rp\s*/i, "")}
                         </td>
                         <td className="p-3 text-right font-mono font-bold text-white border-r border-slate-800 whitespace-nowrap">
-                          {formatRupiah(row.totalWage).replace("Rp ", "")}
+                          {formatRupiah(row.totalWage).replace(/^Rp\s*/i, "")}
                         </td>
                         {/* Akumulasi Pembayaran: Running sum murni dari data input */}
                         <td className="p-3 text-right font-mono font-black text-amber-300 border-r border-slate-800 bg-amber-500/5 whitespace-nowrap text-sm">
-                          {formatRupiah(row.cumulativePayment).replace("Rp ", "")}
+                          {formatRupiah(row.cumulativePayment).replace(/^Rp\s*/i, "")}
                         </td>
                         <td className="p-3 text-center font-mono text-slate-300 border-r border-slate-800 whitespace-nowrap">
                           {formatDMonthY(row.paymentDate)}
                         </td>
                         <td className="p-2.5 text-center whitespace-nowrap">
-                          {row.originalItem && onPrintKJ ? (
-                            <button
-                              onClick={() => onPrintKJ(row.originalItem!)}
-                              className="px-2.5 py-1 bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-700 hover:border-emerald-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1 mx-auto transition-colors cursor-pointer"
-                              title="Cetak Kuitansi KJ Pekan Ini"
-                            >
-                              <Printer className="w-3 h-3 text-emerald-400" />
-                              <span>KJ-{String(row.weekNo).padStart(3, "0")}</span>
-                            </button>
+                          {row.originalItem ? (
+                            <div className="inline-flex items-center justify-center gap-1.5">
+                              {onPrintKJ && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const enriched = getEnrichedLaborItem(row);
+                                    if (enriched) onPrintKJ(enriched);
+                                  }}
+                                  className="px-2.5 py-1 bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-700 hover:border-emerald-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                  title="Pratinjau / Cetak / Download Kuitansi KJ Pekan Ini"
+                                >
+                                  <Printer className="w-3 h-3 text-emerald-400" />
+                                  <span>KJ-{String(row.weekNo).padStart(3, "0")}</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDownloadRowReceiptPng(row, String(row.id || idx))
+                                }
+                                disabled={exportingRowKey !== null}
+                                className="px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-50 text-emerald-300 border border-emerald-500/40 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                title={`Download langsung Kuitansi KJ-${String(row.weekNo).padStart(3, "0")}.png`}
+                              >
+                                <Download className="w-3 h-3 text-emerald-400" />
+                                <span>
+                                  {exportingRowKey === String(row.id || idx) ? "..." : ".PNG"}
+                                </span>
+                              </button>
+                            </div>
                           ) : (
                             <span className="text-[10px] text-slate-500 italic">KJ-{String(row.weekNo).padStart(3, "0")}</span>
                           )}
@@ -738,7 +834,7 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
                 <span>•</span>
                 <button
                   type="button"
-                  onClick={handlePrintRecap}
+                  onClick={handleOpenPrintPreview}
                   className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" /> Cetak Lembar Rekapitulasi
@@ -756,6 +852,108 @@ export const LaborWeeklyRecapModal: React.FC<LaborWeeklyRecapModalProps> = ({
         </div>
 
       </div>
+
+      {/* Pratinjau Cetak Lembar Rekapitulasi (dengan Download PNG & Cetak PDF) */}
+      {printPreviewUrl && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau Cetak Lembar Rekapitulasi"
+          onClick={() => setPrintPreviewUrl(null)}
+        >
+          <div
+            className="dash-card w-full sm:max-w-3xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="px-4 py-3.5 border-b flex items-center justify-between gap-2 shrink-0"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <div className="min-w-0">
+                <h4
+                  className="text-sm font-bold truncate"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Pratinjau Lembar Rekapitulasi
+                </h4>
+                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  Simpan langsung sebagai gambar PNG atau cetak ke PDF/Printer
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPrintPreviewUrl(null)}
+                aria-label="Tutup pratinjau"
+                className="p-2 rounded-xl cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              className="flex-1 overflow-y-auto p-3 sm:p-5"
+              style={{ backgroundColor: "var(--bg-subtle)" }}
+            >
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={printPreviewUrl}
+                  alt="Pratinjau Lembar Rekapitulasi Pembayaran Mingguan Jasa Bangun"
+                  className="w-full h-auto block"
+                />
+              </div>
+            </div>
+
+            <div
+              className="px-4 py-3.5 border-t flex flex-wrap items-center justify-end gap-2 shrink-0"
+              style={{
+                borderColor: "var(--border-subtle)",
+                paddingBottom: "calc(0.875rem + env(safe-area-inset-bottom, 0px))",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setPrintPreviewUrl(null)}
+                className="px-3.5 py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintRecap}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer border"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Cetak / PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadPng}
+                disabled={isExportingPng}
+                className="force-white inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
+                style={{
+                  backgroundColor: "var(--mint)",
+                  color: "#ffffff",
+                }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{isExportingPng ? "Mengunduh..." : "Download PNG"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

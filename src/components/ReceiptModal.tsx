@@ -17,6 +17,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
 
   const [receiptType, setReceiptType] = useState<"KJ" | "KW">(isLaborInitial ? "KJ" : "KW");
   const [isExportingPng, setIsExportingPng] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!item) return;
@@ -123,6 +124,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
   const handleDownloadPng = async () => {
     if (isExportingPng) return;
     setIsExportingPng(true);
+    setExportError(null);
     try {
       await exportReceiptPng({
         item,
@@ -135,6 +137,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
         laborBreakdownText,
         terbilangText,
       });
+    } catch (err) {
+      setExportError(
+        err instanceof Error ? err.message : "Gagal mengunduh gambar PNG kuitansi."
+      );
     } finally {
       setIsExportingPng(false);
     }
@@ -466,7 +472,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
                   {receiptNo}
                 </span>
               </div>
-              <p className="text-xs text-slate-400">Pratinjau otomatis & siap simpan PDF (A5 Landscape / A4)</p>
+              <p className="text-xs text-slate-400">
+                Pratinjau otomatis • Siap download gambar .png & simpan PDF (A5 / A4)
+              </p>
             </div>
           </div>
 
@@ -475,11 +483,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
               type="button"
               onClick={handleDownloadPng}
               disabled={isExportingPng}
-              className="px-3.5 py-2 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 cursor-pointer transition-all disabled:opacity-50"
+              className="px-3.5 py-2 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 cursor-pointer transition-all disabled:opacity-50"
               title="Download Kuitansi sebagai gambar .png"
             >
               <Download className="w-4 h-4 text-emerald-400" />
-              <span>{isExportingPng ? "Menyiapkan PNG..." : "Download PNG"}</span>
+              <span>{isExportingPng ? "Menyiapkan PNG..." : "Download .PNG"}</span>
             </button>
             <button
               type="button"
@@ -597,6 +605,19 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ item, onClose }) => 
                 className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 font-medium focus:border-amber-400 font-mono text-[11px]"
               />
             </div>
+          </div>
+        )}
+
+        {exportError && (
+          <div className="px-4 py-2.5 bg-rose-500/15 border-b border-rose-500/30 text-rose-200 text-xs font-semibold flex items-center justify-between gap-2">
+            <span>{exportError}</span>
+            <button
+              type="button"
+              onClick={() => setExportError(null)}
+              className="text-rose-300 hover:text-white cursor-pointer"
+            >
+              Tutup
+            </button>
           </div>
         )}
 

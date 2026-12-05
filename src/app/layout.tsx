@@ -13,12 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Catatan Bangun Rumah | Nahel Al Fath",
-  description: "Aplikasi Pengawasan Biaya, Anggaran RAB, dan Bon Toko Material Rumah Pontianak",
+  title: "Bangun Rumah Nahel",
+  description: "Pengawasan Biaya Konstruksi, Anggaran RAB, dan Kas Proyek Bangun Rumah Nahel",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "BangunRumah",
   },
   icons: {
@@ -28,11 +28,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090d16",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f6f1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b110f" },
+  ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -43,9 +45,9 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#070b14] text-slate-100">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#f4f6f1] text-[#16241d]">{children}</body>
     </html>
   );
 }

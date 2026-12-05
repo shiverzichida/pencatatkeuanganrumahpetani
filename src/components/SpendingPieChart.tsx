@@ -40,9 +40,13 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, on
           <button
             type="button"
             onClick={onOpenBudgetBreakdown}
-            className="inline-flex items-center justify-center gap-1.5 self-start rounded-xl border border-indigo-500/35 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/25 hover:text-white cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 self-start rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer"
+            style={{
+              backgroundColor: "var(--mint-soft)",
+              color: "var(--mint-text)",
+            }}
           >
-            <Layers className="h-3.5 w-3.5 text-indigo-300" />
+            <Layers className="h-3.5 w-3.5" />
             Rincian Budget per Kategori →
           </button>
         )}
@@ -54,9 +58,9 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, on
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(150px,200px)_1fr] items-center gap-5">
           <div className="mx-auto grid h-40 w-40 place-items-center rounded-full" role="img" aria-label={`Diagram lingkaran pengeluaran, total ${formatRupiah(total)}`} style={{ background }}>
-            <div className="grid h-24 w-24 content-center rounded-full bg-slate-900 text-center">
-              <span className="text-xs text-slate-300">Total</span>
-              <strong className="px-1 text-sm text-white">{formatRupiah(total)}</strong>
+            <div className="grid h-26 w-26 content-center rounded-full bg-slate-900 text-center px-1.5">
+              <span className="text-[11px] text-slate-300">Total</span>
+              <strong className="text-xs font-bold text-white num-tabular leading-tight mt-0.5">{formatRupiah(total)}</strong>
             </div>
           </div>
           <ul className="space-y-2" aria-label="Rincian pengeluaran per kategori">
