@@ -32,6 +32,7 @@ interface FinanceSectionProps {
   filterTrigger?: number;
   onAddExpense: () => void;
   onEditExpense: (item: ExpenseItem) => void;
+  onDuplicateExpense?: (item: ExpenseItem) => Promise<void> | void;
   onDeleteExpense: (id: string) => Promise<void>;
   onTogglePaymentStatus: (item: ExpenseItem) => void;
   onOpenIncomeModal: () => void;
@@ -56,6 +57,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
   filterTrigger,
   onAddExpense,
   onEditExpense,
+  onDuplicateExpense,
   onDeleteExpense,
   onTogglePaymentStatus,
   onOpenIncomeModal,
@@ -157,6 +159,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
             expenses={expenses}
             onDeleteExpense={onDeleteExpense}
             onEditExpense={onEditExpense}
+            onDuplicateExpense={onDuplicateExpense}
             onTogglePaymentStatus={onTogglePaymentStatus}
             isLoading={isLoading}
             categories={categories}
