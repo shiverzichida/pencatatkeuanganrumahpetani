@@ -26,6 +26,7 @@ import {
 } from "@/types/expense";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
+import { getCategoryColorVars } from "@/lib/categoryColors";
 import {
   DEFAULT_ACCOUNT,
   DEFAULT_CREATOR,
@@ -427,7 +428,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
       {/* 2. Total Transaction Summary Card */}
       <section
         aria-label="Ringkasan Total Transaksi"
-        className="dash-hero-emerald rounded-2xl p-4 space-y-3.5"
+        className="dash-hero-emerald rounded-3xl p-4 space-y-3.5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -439,11 +440,13 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
             </p>
             <p
               className={`mt-0.5 text-2xl font-bold tracking-[-0.02em] num-tabular leading-tight ${
-                metrics.availableCashBalance >= 0 ? "force-white" : ""
+                metrics.availableCashBalance >= 0 ? "hero-fg" : ""
               }`}
               style={{
                 color:
-                  metrics.availableCashBalance >= 0 ? "#FFFFFF" : "#FFD786",
+                  metrics.availableCashBalance >= 0
+                    ? "var(--hero-text)"
+                    : "#FFD786",
               }}
             >
               {formatRupiah(metrics.availableCashBalance)}
@@ -480,8 +483,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               Total Pengeluaran
             </p>
             <p
-              className="force-white mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate"
+              style={{ color: "var(--hero-text)" }}
             >
               {formatRupiah(metrics.actualConstructionCost)}
             </p>
@@ -494,8 +497,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               Total Pemasukan
             </p>
             <p
-              className="force-white mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate"
+              style={{ color: "var(--hero-text)" }}
             >
               +{formatRupiah(metrics.totalIncome)}
             </p>
@@ -959,6 +962,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                     {group.items.map((exp) => {
                       const isBon = exp.paymentStatus === "Bon / Tempo";
                       const isTransfer = isInternalTransferExpense(exp);
+                      const catColor = getCategoryColorVars(exp.category);
                       return (
                         <li
                           key={exp.id}
@@ -969,13 +973,20 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span
-                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full truncate max-w-[200px]"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full truncate max-w-[200px]"
                                   style={{
-                                    backgroundColor: "var(--bg-sage)",
-                                    color: "var(--emerald-text)",
+                                    backgroundColor: catColor.bg,
+                                    color: catColor.text,
                                   }}
                                 >
-                                  {exp.category || "Tanpa Kategori"}
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: catColor.dot }}
+                                  />
+                                  <span className="truncate">
+                                    {exp.category || "Tanpa Kategori"}
+                                  </span>
                                 </span>
                                 {isTransfer && (
                                   <span
@@ -1277,6 +1288,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                       const statusLabel = inc.paymentStatus || "Diterima";
                       const isPending = statusLabel === "Tertunda";
                       const isTransfer = isInternalTransferIncome(inc);
+                      const catColor = getCategoryColorVars(categoryLabel);
 
                       return (
                         <li
@@ -1288,13 +1300,18 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span
-                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
                                   style={{
-                                    backgroundColor: "var(--bg-sage)",
-                                    color: "var(--emerald-text)",
+                                    backgroundColor: catColor.bg,
+                                    color: catColor.text,
                                   }}
                                 >
-                                  {categoryLabel}
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: catColor.dot }}
+                                  />
+                                  <span>{categoryLabel}</span>
                                 </span>
                                 {isTransfer && (
                                   <span

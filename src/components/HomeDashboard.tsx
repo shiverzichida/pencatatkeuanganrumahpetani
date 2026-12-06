@@ -1,11 +1,24 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronRight, Check, Search, Download, ClipboardList } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  Download,
+  Plus,
+  Search,
+  Share2,
+  Wallet,
+} from "lucide-react";
 import { ExpenseItem } from "@/types/expense";
 import { SpendingPieChart } from "@/components/SpendingPieChart";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
 import { isInternalTransferExpense } from "@/lib/transactionMeta";
+import { getCategoryColorVars } from "@/lib/categoryColors";
 import { formatDateDMonthY, formatRupiah } from "@/lib/utils";
 
 interface HomeDashboardProps {
@@ -20,6 +33,7 @@ interface HomeDashboardProps {
   onSelectTransaction: (item: ExpenseItem) => void;
   onMarkPaid: (item: ExpenseItem) => void;
   onAddNewExpense: () => void;
+  onAddNewIncome: () => void;
   onRecordNextContractorWeek: (nextWeekNo: number) => void;
 }
 
@@ -35,6 +49,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onSelectTransaction,
   onMarkPaid,
   onAddNewExpense,
+  onAddNewIncome,
   onRecordNextContractorWeek,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -59,7 +74,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     contractorMetric,
   } = metrics;
 
-  const isOverBudget = approvedBudget > 0 && actualConstructionCost > approvedBudget;
+  const isOverBudget =
+    approvedBudget > 0 && actualConstructionCost > approvedBudget;
   const isOverPessimistic =
     pessimisticBudget > 0 && actualConstructionCost > pessimisticBudget;
   const isNearLimit = !isOverBudget && utilizationPercent >= 85;
@@ -82,10 +98,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* A. Project Financial Summary — Primary Focal Point (Deep Emerald) */}
+      {/* A. Project Financial Summary — Primary Vibrant Focal Card */}
       <section
         aria-label="Ringkasan Keuangan Proyek"
-        className="dash-hero-emerald rounded-2xl p-4 sm:p-5"
+        className="dash-hero-emerald rounded-3xl p-4 sm:p-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -96,8 +112,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               Biaya Konstruksi Terpakai
             </p>
             <h2
-              className="force-white mt-1 text-[1.875rem] sm:text-[2.125rem] font-bold tracking-[-0.02em] num-tabular leading-[1.15]"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-1 text-[1.875rem] sm:text-[2.125rem] font-bold tracking-[-0.02em] num-tabular leading-[1.15]"
+              style={{ color: "var(--hero-text)" }}
             >
               {formatRupiah(actualConstructionCost)}
             </h2>
@@ -109,15 +125,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 ? "force-white"
                 : isNearLimit
                 ? "force-charcoal"
-                : "force-white"
+                : "hero-fg"
             }`}
             style={{
               backgroundColor: isOverBudget
-                ? "#DC2626"
+                ? "#E11D48"
                 : isNearLimit
                 ? "#FFAA00"
                 : "var(--hero-pill-bg)",
-              color: isNearLimit ? "#18291B" : "#FFFFFF",
+              color: isOverBudget
+                ? "#FFFFFF"
+                : isNearLimit
+                ? "#18291B"
+                : "var(--hero-text)",
               border:
                 isOverBudget || isNearLimit
                   ? "1px solid transparent"
@@ -128,7 +148,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </span>
         </div>
 
-        {/* Mint Progress Indicator */}
+        {/* Progress Indicator */}
         <div className="mt-4">
           <div
             className="h-2.5 w-full rounded-full overflow-hidden"
@@ -144,7 +164,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               style={{
                 width: `${clampedProgress}%`,
                 backgroundColor: isOverBudget
-                  ? "#FCA5A5"
+                  ? "#FDA4AF"
                   : isNearLimit
                   ? "#FFAA00"
                   : "var(--hero-bar-mint)",
@@ -153,43 +173,66 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
 
-        {/* Approved & Remaining Budget */}
+        {/* Approved & Remaining Budget with circular accents */}
         <div
           className="mt-4 pt-3.5 grid grid-cols-2 gap-3 border-t"
           style={{ borderColor: "var(--hero-divider)" }}
         >
-          <div className="min-w-0">
-            <p
-              className="text-xs font-normal leading-snug"
-              style={{ color: "var(--hero-subtext)" }}
-            >
-              Anggaran Disetujui
-            </p>
-            <p
-              className="force-white mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate leading-snug"
-              style={{ color: "#FFFFFF" }}
-            >
-              {formatRupiah(approvedBudget)}
-            </p>
-          </div>
-
-          <div className="min-w-0 text-right">
-            <p
-              className="text-xs font-normal leading-snug"
-              style={{ color: "var(--hero-subtext)" }}
-            >
-              {remainingBudget >= 0 ? "Sisa Anggaran" : "Melebihi Anggaran"}
-            </p>
-            <p
-              className={`mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate leading-snug ${
-                remainingBudget >= 0 ? "force-white" : ""
-              }`}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="hero-fg w-8 h-8 rounded-full flex items-center justify-center shrink-0"
               style={{
-                color: remainingBudget >= 0 ? "#FFFFFF" : "#FFD786",
+                backgroundColor: "var(--hero-pill-bg)",
+                color: "var(--hero-text)",
               }}
             >
-              {formatRupiah(Math.abs(remainingBudget))}
-            </p>
+              <ArrowDownLeft className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p
+                className="text-[11px] font-normal leading-snug truncate"
+                style={{ color: "var(--hero-subtext)" }}
+              >
+                Anggaran RAB
+              </p>
+              <p
+                className="hero-fg mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate leading-snug"
+                style={{ color: "var(--hero-text)" }}
+              >
+                {formatRupiah(approvedBudget)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="hero-fg w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "var(--hero-pill-bg)",
+                color: "var(--hero-text)",
+              }}
+            >
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p
+                className="text-[11px] font-normal leading-snug truncate"
+                style={{ color: "var(--hero-subtext)" }}
+              >
+                {remainingBudget >= 0 ? "Sisa Anggaran" : "Melebihi RAB"}
+              </p>
+              <p
+                className={`mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate leading-snug ${
+                  remainingBudget >= 0 ? "hero-fg" : ""
+                }`}
+                style={{
+                  color:
+                    remainingBudget >= 0 ? "var(--hero-text)" : "#FFD786",
+                }}
+              >
+                {formatRupiah(Math.abs(remainingBudget))}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -201,8 +244,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             }`}
             style={{
               backgroundColor:
-                isOverPessimistic || isOverBudget ? "#FEF2F2" : "#FFD786",
-              color: isOverPessimistic || isOverBudget ? "#B91C1C" : "#18291B",
+                isOverPessimistic || isOverBudget ? "#FCE3E9" : "#FFD786",
+              color: isOverPessimistic || isOverBudget ? "#9F1239" : "#18291B",
             }}
           >
             {isOverPessimistic
@@ -216,172 +259,278 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         )}
       </section>
 
-      {/* B. Secondary Financial Cards (Lighter & Visually Distinct) */}
-      <section
-        aria-label="Ringkasan Kas dan Kewajiban"
-        className="grid grid-cols-2 gap-3"
-      >
+      {/* B. Quick Action Pills (Threads-style colorful pill bar) */}
+      <section aria-label="Aksi Cepat" className="flex items-center gap-2">
         <button
           type="button"
-          onClick={onOpenCashAccounts}
-          className="dash-card rounded-2xl p-3.5 sm:p-4 text-left transition-colors active:opacity-85 cursor-pointer relative overflow-hidden"
+          onClick={onAddNewExpense}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-sm transition-transform active:scale-[0.98] cursor-pointer"
           style={{
-            borderTopWidth: "3px",
-            borderTopColor:
-              availableCashBalance >= 0 ? "var(--emerald-fresh)" : "var(--danger)",
+            backgroundColor: "var(--cta-primary-bg)",
+            color: "var(--cta-primary-fg)",
           }}
         >
-          <div className="flex items-center justify-between gap-1">
-            <span
-              className="text-xs font-medium leading-snug"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Saldo Kas Proyek
-            </span>
-            <ChevronRight
-              className="w-4 h-4 shrink-0"
-              style={{ color: "var(--text-muted)" }}
-            />
-          </div>
-          <p
-            className="mt-1.5 text-base sm:text-lg font-bold tracking-[-0.015em] num-tabular truncate leading-snug"
-            style={{
-              color:
-                availableCashBalance >= 0
-                  ? "var(--emerald-deep)"
-                  : "var(--danger-text)",
-            }}
-          >
-            {formatRupiah(availableCashBalance)}
-          </p>
-          <p
-            className="mt-1 text-xs font-normal num-tabular truncate leading-snug"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Masuk {formatRupiah(totalIncome)}
-          </p>
+          <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+          <span>Pengeluaran</span>
         </button>
 
         <button
           type="button"
-          onClick={() => onOpenTransactions(unpaidItems.length > 0 ? "Bon" : "ALL")}
-          className="dash-card rounded-2xl p-3.5 sm:p-4 text-left transition-colors active:opacity-85 cursor-pointer relative overflow-hidden"
+          onClick={onAddNewIncome}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-4 text-xs sm:text-sm font-semibold shadow-sm transition-transform active:scale-[0.98] cursor-pointer border"
           style={{
-            borderTopWidth: "3px",
-            borderTopColor:
-              outstandingUnpaidTotal > 0 ? "var(--amber)" : "var(--border-strong)",
+            backgroundColor: "var(--cta-secondary-bg)",
+            color: "var(--cta-secondary-fg)",
+            borderColor: "var(--border-subtle)",
           }}
         >
-          <div className="flex items-center justify-between gap-1">
-            <span
-              className="text-xs font-medium leading-snug"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Belum Dibayar
-            </span>
-            <ChevronRight
-              className="w-4 h-4 shrink-0"
-              style={{ color: "var(--text-muted)" }}
-            />
-          </div>
-          <p
-            className="mt-1.5 text-base sm:text-lg font-bold tracking-[-0.015em] num-tabular truncate leading-snug"
-            style={{
-              color:
-                outstandingUnpaidTotal > 0
-                  ? "var(--amber-text)"
-                  : "var(--text-primary)",
-            }}
-          >
-            {formatRupiah(outstandingUnpaidTotal)}
-          </p>
-          <p
-            className="mt-1 text-xs font-medium truncate leading-snug"
-            style={{
-              color:
-                unpaidItems.length > 0
-                  ? "var(--amber-text)"
-                  : "var(--emerald-text)",
-            }}
-          >
-            {unpaidItems.length > 0
-              ? `${unpaidItems.length} tagihan aktif`
-              : "Semua lunas"}
-          </p>
+          <ArrowDownLeft className="w-4 h-4 shrink-0" strokeWidth={2.4} />
+          <span>Pemasukan</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenProjectRecapPrint}
+          aria-label="Bagikan atau Unduh Rekap Proyek"
+          title="Unduh Rekap PNG / PDF"
+          className="dash-card w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
+          style={{ color: "var(--text-primary)" }}
+        >
+          <Share2 className="w-4 h-4" />
         </button>
       </section>
 
-      {/* C. Laporan & Visualisasi Cepat (Merged from Laporan) */}
-      <section aria-label="Laporan dan Komposisi Biaya" className="space-y-3">
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenProjectRecapPrint}
-            className="dash-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 text-left transition-colors active:opacity-85 cursor-pointer"
-          >
+      {/* C. 2x2 Colorful Pastel Bento Grid (Ringkasan & Laporan) */}
+      <section aria-label="Ringkasan Berwarna" className="grid grid-cols-2 gap-3">
+        {/* Tile 1: Saldo Kas Proyek (Soft Mint Green) */}
+        <button
+          type="button"
+          onClick={onOpenCashAccounts}
+          className="rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98] cursor-pointer border space-y-2"
+          style={{
+            backgroundColor:
+              availableCashBalance >= 0
+                ? "var(--tile-mint-bg)"
+                : "var(--tile-rose-bg)",
+            borderColor:
+              availableCashBalance >= 0
+                ? "var(--tile-mint-border)"
+                : "var(--tile-rose-border)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
             <div
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
               style={{
-                backgroundColor: "var(--emerald-soft)",
-                color: "var(--emerald-text)",
+                backgroundColor: "var(--bg-surface)",
+                color:
+                  availableCashBalance >= 0
+                    ? "var(--tile-mint-text)"
+                    : "var(--tile-rose-text)",
+              }}
+            >
+              <Wallet className="w-4 h-4" />
+            </div>
+            <ChevronRight
+              className="w-4 h-4 shrink-0"
+              style={{
+                color:
+                  availableCashBalance >= 0
+                    ? "var(--tile-mint-sub)"
+                    : "var(--tile-rose-sub)",
+              }}
+            />
+          </div>
+          <div className="min-w-0">
+            <p
+              className="text-xs font-medium leading-snug truncate"
+              style={{
+                color:
+                  availableCashBalance >= 0
+                    ? "var(--tile-mint-sub)"
+                    : "var(--tile-rose-sub)",
+              }}
+            >
+              Saldo Kas Proyek
+            </p>
+            <p
+              className="mt-0.5 text-[15px] sm:text-base font-bold tracking-[-0.015em] num-tabular truncate leading-snug"
+              style={{
+                color:
+                  availableCashBalance >= 0
+                    ? "var(--tile-mint-text)"
+                    : "var(--tile-rose-text)",
+              }}
+            >
+              {formatRupiah(availableCashBalance)}
+            </p>
+            <p
+              className="mt-0.5 text-[11px] font-normal num-tabular truncate"
+              style={{
+                color:
+                  availableCashBalance >= 0
+                    ? "var(--tile-mint-sub)"
+                    : "var(--tile-rose-sub)",
+              }}
+            >
+              Masuk {formatRupiah(totalIncome)}
+            </p>
+          </div>
+        </button>
+
+        {/* Tile 2: Belum Dibayar (Soft Warm Gold / Marigold) */}
+        <button
+          type="button"
+          onClick={() =>
+            onOpenTransactions(unpaidItems.length > 0 ? "Bon" : "ALL")
+          }
+          className="rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98] cursor-pointer border space-y-2"
+          style={{
+            backgroundColor: "var(--tile-gold-bg)",
+            borderColor: "var(--tile-gold-border)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--tile-gold-text)",
+              }}
+            >
+              <Clock className="w-4 h-4" />
+            </div>
+            <ChevronRight
+              className="w-4 h-4 shrink-0"
+              style={{ color: "var(--tile-gold-sub)" }}
+            />
+          </div>
+          <div className="min-w-0">
+            <p
+              className="text-xs font-medium leading-snug truncate"
+              style={{ color: "var(--tile-gold-sub)" }}
+            >
+              Belum Dibayar
+            </p>
+            <p
+              className="mt-0.5 text-[15px] sm:text-base font-bold tracking-[-0.015em] num-tabular truncate leading-snug"
+              style={{ color: "var(--tile-gold-text)" }}
+            >
+              {formatRupiah(outstandingUnpaidTotal)}
+            </p>
+            <p
+              className="mt-0.5 text-[11px] font-medium truncate"
+              style={{ color: "var(--tile-gold-sub)" }}
+            >
+              {unpaidItems.length > 0
+                ? `${unpaidItems.length} tagihan aktif`
+                : "Semua lunas"}
+            </p>
+          </div>
+        </button>
+
+        {/* Tile 3: Rekap Proyek (Soft Sky Blue) */}
+        <button
+          type="button"
+          onClick={onOpenProjectRecapPrint}
+          className="rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98] cursor-pointer border space-y-2"
+          style={{
+            backgroundColor: "var(--tile-sky-bg)",
+            borderColor: "var(--tile-sky-border)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--tile-sky-text)",
               }}
             >
               <Download className="w-4 h-4" />
             </div>
-            <div className="min-w-0">
-              <p
-                className="text-xs font-semibold truncate leading-snug"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Rekap Proyek
-              </p>
-              <p
-                className="text-[11px] font-normal truncate leading-snug"
-                style={{ color: "var(--text-muted)" }}
-              >
-                PNG &amp; PDF
-              </p>
-            </div>
-          </button>
+            <ChevronRight
+              className="w-4 h-4 shrink-0"
+              style={{ color: "var(--tile-sky-sub)" }}
+            />
+          </div>
+          <div className="min-w-0">
+            <p
+              className="text-xs font-medium leading-snug truncate"
+              style={{ color: "var(--tile-sky-sub)" }}
+            >
+              Rekap Proyek
+            </p>
+            <p
+              className="mt-0.5 text-[14px] font-bold truncate leading-snug"
+              style={{ color: "var(--tile-sky-text)" }}
+            >
+              Unduh PNG &amp; PDF
+            </p>
+            <p
+              className="mt-0.5 text-[11px] font-normal num-tabular truncate"
+              style={{ color: "var(--tile-sky-sub)" }}
+            >
+              {projectExpenses.length} transaksi tercatat
+            </p>
+          </div>
+        </button>
 
-          <button
-            type="button"
-            onClick={onOpenLaborRecap}
-            className="dash-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 text-left transition-colors active:opacity-85 cursor-pointer"
-          >
+        {/* Tile 4: Rekap Tukang (Soft Rose Coral) */}
+        <button
+          type="button"
+          onClick={onOpenLaborRecap}
+          className="rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98] cursor-pointer border space-y-2"
+          style={{
+            backgroundColor: "var(--tile-rose-bg)",
+            borderColor: "var(--tile-rose-border)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
             <div
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
               style={{
-                backgroundColor: "var(--amber-soft)",
-                color: "var(--amber-text)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--tile-rose-text)",
               }}
             >
               <ClipboardList className="w-4 h-4" />
             </div>
-            <div className="min-w-0">
-              <p
-                className="text-xs font-semibold truncate leading-snug"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Rekap Tukang
-              </p>
-              <p
-                className="text-[11px] font-normal truncate leading-snug"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Kuitansi KJ
-              </p>
-            </div>
-          </button>
-        </div>
-
-        <SpendingPieChart
-          expenses={projectExpenses}
-          onOpenBudgetBreakdown={onOpenBudgetBreakdown}
-        />
+            <ChevronRight
+              className="w-4 h-4 shrink-0"
+              style={{ color: "var(--tile-rose-sub)" }}
+            />
+          </div>
+          <div className="min-w-0">
+            <p
+              className="text-xs font-medium leading-snug truncate"
+              style={{ color: "var(--tile-rose-sub)" }}
+            >
+              Rekap Tukang
+            </p>
+            <p
+              className="mt-0.5 text-[14px] font-bold truncate leading-snug"
+              style={{ color: "var(--tile-rose-text)" }}
+            >
+              Kuitansi KJ
+            </p>
+            <p
+              className="mt-0.5 text-[11px] font-normal num-tabular truncate"
+              style={{ color: "var(--tile-rose-sub)" }}
+            >
+              {contractorMetric.weeksRecorded} pekan dibayar
+            </p>
+          </div>
+        </button>
       </section>
 
-      {/* D. Recent Transactions (Latest 5) */}
+      {/* D. Komposisi Pengeluaran (Donut Chart) */}
+      <SpendingPieChart
+        expenses={projectExpenses}
+        onOpenBudgetBreakdown={onOpenBudgetBreakdown}
+      />
+
+      {/* E. Recent Transactions (Latest 5 with colorful category badges) */}
       <section aria-labelledby="home-recent-title" className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h3
@@ -444,36 +593,61 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </button>
             </div>
           ) : (
-            <ul className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
+            <ul
+              className="divide-y"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               {recentTransactions.map((item) => {
                 const isBon = item.paymentStatus === "Bon / Tempo";
+                const catColor = getCategoryColorVars(item.category);
                 return (
-                  <li key={item.id} style={{ borderColor: "var(--border-subtle)" }}>
+                  <li
+                    key={item.id}
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
                     <button
                       type="button"
                       onClick={() => onSelectTransaction(item)}
-                      className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors active:opacity-75 cursor-pointer"
+                      className="w-full px-3.5 py-3 flex items-center justify-between gap-2.5 text-left transition-colors active:opacity-75 cursor-pointer"
                     >
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className="text-[13px] font-semibold truncate leading-snug"
-                          style={{ color: "var(--text-primary)" }}
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span
+                          aria-hidden="true"
+                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                          style={{
+                            backgroundColor: catColor.bg,
+                            borderColor: catColor.border,
+                          }}
                         >
-                          {item.itemName || "Pengeluaran"}
-                        </p>
-                        <div
-                          className="mt-0.5 text-xs font-normal flex items-center gap-1 min-w-0 leading-snug"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          <span className="truncate">
-                            {item.category || "Tanpa Kategori"}
-                          </span>
-                          <span aria-hidden="true" className="shrink-0">
-                            •
-                          </span>
-                          <span className="shrink-0 num-tabular">
-                            {formatDateDMonthY(item.date)}
-                          </span>
+                          <span
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: catColor.dot }}
+                          />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className="text-[13px] font-semibold truncate leading-snug"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            {item.itemName || "Pengeluaran"}
+                          </p>
+                          <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                            <span
+                              className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-semibold truncate max-w-[140px] leading-none"
+                              style={{
+                                backgroundColor: catColor.bg,
+                                color: catColor.text,
+                              }}
+                            >
+                              {item.category || "Tanpa Kategori"}
+                            </span>
+                            <span
+                              className="text-[11px] font-normal shrink-0 num-tabular"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {formatDateDMonthY(item.date)}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
@@ -485,17 +659,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           {formatRupiah(Number(item.totalPrice) || 0)}
                         </p>
                         <span
-                          className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium leading-none"
+                          className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-none"
                           style={{
                             backgroundColor: isBon
-                              ? "var(--amber-soft)"
-                              : "var(--emerald-soft)",
+                              ? "var(--tile-gold-bg)"
+                              : "var(--tile-mint-bg)",
                             color: isBon
-                              ? "var(--amber-text)"
-                              : "var(--emerald-text)",
+                              ? "var(--tile-gold-text)"
+                              : "var(--tile-mint-text)",
                             border: isBon
-                              ? "1px solid var(--amber-border)"
-                              : "1px solid transparent",
+                              ? "1px solid var(--tile-gold-border)"
+                              : "1px solid var(--tile-mint-border)",
                           }}
                         >
                           {isBon ? "Bon" : "Lunas"}
@@ -510,8 +684,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </section>
 
-      {/* E. Budget by Category (Realisasi vs Anggaran) */}
-      <section aria-labelledby="home-budget-category-title" className="space-y-2.5">
+      {/* F. Budget by Category (Realisasi vs Anggaran) */}
+      <section
+        aria-labelledby="home-budget-category-title"
+        className="space-y-2.5"
+      >
         <div className="flex items-center justify-between px-0.5">
           <div>
             <h3
@@ -525,7 +702,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               className="text-[11px] font-normal num-tabular leading-snug"
               style={{ color: "var(--text-muted)" }}
             >
-              RAB {formatRupiah(approvedBudget)} • Pesimis {formatRupiah(pessimisticBudget)}
+              RAB {formatRupiah(approvedBudget)} • Pesimis{" "}
+              {formatRupiah(pessimisticBudget)}
             </p>
           </div>
           <button
@@ -551,14 +729,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             ) : (
               displayedCategories.map((cat) => {
                 const barPct = Math.min(Math.max(cat.utilizationPercent, 0), 100);
+                const catColor = getCategoryColorVars(cat.category);
                 return (
                   <div key={cat.category} className="space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <span
-                        className="text-xs font-semibold truncate leading-snug"
+                        className="flex items-center gap-2 text-xs font-semibold truncate leading-snug"
                         style={{ color: "var(--text-primary)" }}
                       >
-                        {cat.category}
+                        <span
+                          aria-hidden="true"
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: catColor.dot }}
+                        />
+                        <span className="truncate">{cat.category}</span>
                       </span>
                       <span
                         className="text-xs font-semibold num-tabular shrink-0 leading-snug"
@@ -580,7 +764,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             ? "var(--danger)"
                             : cat.isNearLimit
                             ? "var(--amber)"
-                            : "var(--emerald-fresh)",
+                            : catColor.dot,
                         }}
                       />
                     </div>
@@ -590,7 +774,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       style={{ color: "var(--text-muted)" }}
                     >
                       <span>
-                        {cat.utilizationPercent}% • RAB {formatRupiah(cat.approvedBudget)}
+                        {cat.utilizationPercent}% • RAB{" "}
+                        {formatRupiah(cat.approvedBudget)}
                       </span>
                       <span
                         className="font-medium"
@@ -619,9 +804,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onClick={() => setShowAllCategories((prev) => !prev)}
               className="w-full py-3 border-t text-xs font-bold text-center cursor-pointer transition-colors"
               style={{
-                backgroundColor: "var(--bg-sage)",
+                backgroundColor: "var(--tile-lavender-bg)",
                 borderColor: "var(--border-subtle)",
-                color: "var(--emerald-text)",
+                color: "var(--tile-lavender-text)",
               }}
             >
               {showAllCategories
@@ -632,7 +817,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </section>
 
-      {/* E. Upcoming Payments */}
+      {/* G. Upcoming Payments */}
       <section aria-labelledby="home-upcoming-title" className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h3
@@ -662,11 +847,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </p>
               {unpaidNonLaborItems.length > 0 && (
                 <span
-                  className="text-xs font-medium px-2.5 py-0.5 rounded-full num-tabular"
+                  className="text-xs font-semibold px-2.5 py-0.5 rounded-full num-tabular"
                   style={{
-                    backgroundColor: "var(--amber-soft)",
-                    color: "var(--amber-text)",
-                    border: "1px solid var(--amber-border)",
+                    backgroundColor: "var(--tile-gold-bg)",
+                    color: "var(--tile-gold-text)",
+                    border: "1px solid var(--tile-gold-border)",
                   }}
                 >
                   {unpaidNonLaborItems.length} belum lunas
@@ -675,7 +860,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
 
             {unpaidNonLaborItems.length === 0 ? (
-              <p className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>
+              <p
+                className="text-xs font-normal"
+                style={{ color: "var(--text-muted)" }}
+              >
                 Tidak ada tagihan material yang belum dibayar.
               </p>
             ) : (
@@ -685,7 +873,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     key={item.id}
                     className="flex items-center justify-between gap-2 rounded-xl px-3 py-2.5"
                     style={{
-                      backgroundColor: "var(--amber-soft)",
+                      backgroundColor: "var(--tile-gold-bg)",
                       borderLeft: "3px solid var(--amber)",
                     }}
                   >
@@ -698,7 +886,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       </p>
                       <div
                         className="text-xs font-normal flex items-center gap-1 min-w-0 mt-0.5 leading-snug"
-                        style={{ color: "var(--text-secondary)" }}
+                        style={{ color: "var(--tile-gold-sub)" }}
                       >
                         <span className="truncate">
                           {item.vendor || item.category}
@@ -714,7 +902,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     <div className="flex items-center gap-2 shrink-0">
                       <span
                         className="text-xs font-semibold num-tabular"
-                        style={{ color: "var(--amber-text)" }}
+                        style={{ color: "var(--tile-gold-text)" }}
                       >
                         {formatRupiah(Number(item.totalPrice) || 0)}
                       </span>
@@ -750,11 +938,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
           </div>
 
-          {/* 2. Contractor Installments (Sage Mist subtle panel) */}
+          {/* 2. Contractor Installments (Soft Mint Panel) */}
           <div
             className="p-4 space-y-2.5"
             style={{
-              backgroundColor: "var(--bg-sage)",
+              backgroundColor: "var(--tile-mint-bg)",
               borderColor: "var(--border-subtle)",
             }}
           >
@@ -762,13 +950,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <div className="min-w-0">
                 <p
                   className="text-xs font-semibold leading-snug"
-                  style={{ color: "var(--text-primary)" }}
+                  style={{ color: "var(--tile-mint-text)" }}
                 >
                   Termin Tukang Borongan
                 </p>
                 <p
                   className="mt-0.5 text-xs font-normal leading-snug"
-                  style={{ color: "var(--text-secondary)" }}
+                  style={{ color: "var(--tile-mint-sub)" }}
                 >
                   {contractorMetric.weeksRecorded > 0
                     ? `${contractorMetric.weeksRecorded} pekan dibayar • Berikutnya Pekan ke-${contractorMetric.nextWeekNo}`
@@ -777,14 +965,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
               <div className="text-right shrink-0">
                 <p
-                  className="text-xs font-semibold num-tabular leading-snug"
-                  style={{ color: "var(--text-primary)" }}
+                  className="text-xs font-bold num-tabular leading-snug"
+                  style={{ color: "var(--tile-mint-text)" }}
                 >
                   {formatRupiah(contractorMetric.remainingAmount)}
                 </p>
                 <p
                   className="text-[11px] font-normal leading-snug"
-                  style={{ color: "var(--text-secondary)" }}
+                  style={{ color: "var(--tile-mint-sub)" }}
                 >
                   sisa kontrak
                 </p>
@@ -811,7 +999,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer border"
                 style={{
                   backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-strong)",
+                  borderColor: "var(--tile-mint-border)",
                   color: "var(--text-primary)",
                 }}
               >
@@ -836,9 +1024,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <span
                   className="text-xs font-medium px-2.5 py-0.5 rounded-full num-tabular"
                   style={{
-                    backgroundColor: "var(--amber-soft)",
-                    color: "var(--amber-text)",
-                    border: "1px solid var(--amber-border)",
+                    backgroundColor: "var(--tile-gold-bg)",
+                    color: "var(--tile-gold-text)",
+                    border: "1px solid var(--tile-gold-border)",
                   }}
                 >
                   {contractorMetric.unpaidLaborItems.length} belum dibayar
@@ -848,7 +1036,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   className="text-xs font-normal num-tabular"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  Sisa pos tambahan {formatRupiah(contractorMetric.otherLaborRemaining)}
+                  Sisa pos tambahan{" "}
+                  {formatRupiah(contractorMetric.otherLaborRemaining)}
                 </span>
               )}
             </div>
@@ -860,7 +1049,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     key={item.id}
                     className="flex items-center justify-between gap-2 rounded-xl px-3 py-2.5"
                     style={{
-                      backgroundColor: "var(--amber-soft)",
+                      backgroundColor: "var(--tile-gold-bg)",
                       borderLeft: "3px solid var(--amber)",
                     }}
                   >
@@ -873,7 +1062,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       </p>
                       <p
                         className="text-xs font-normal leading-snug"
-                        style={{ color: "var(--text-secondary)" }}
+                        style={{ color: "var(--tile-gold-sub)" }}
                       >
                         {item.category} • {formatDateDMonthY(item.date)}
                       </p>
@@ -881,7 +1070,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     <div className="flex items-center gap-2 shrink-0">
                       <span
                         className="text-xs font-semibold num-tabular"
-                        style={{ color: "var(--amber-text)" }}
+                        style={{ color: "var(--tile-gold-text)" }}
                       >
                         {formatRupiah(Number(item.totalPrice) || 0)}
                       </span>
@@ -902,7 +1091,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 ))}
               </ul>
             ) : (
-              <p className="text-xs font-normal leading-relaxed" style={{ color: "var(--text-muted)" }}>
+              <p
+                className="text-xs font-normal leading-relaxed"
+                style={{ color: "var(--text-muted)" }}
+              >
                 {contractorMetric.averageWeeklyAmount > 0
                   ? `Rata-rata upah mingguan tercatat ${formatRupiah(
                       contractorMetric.averageWeeklyAmount

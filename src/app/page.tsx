@@ -40,6 +40,7 @@ import {
 import { WhatsAppDraftTransaction } from "@/lib/whatsappParser";
 import { getDateKey, getTodayDateInput } from "@/lib/utils";
 import { computeProjectMetrics, CONTRACTOR_CATEGORY } from "@/lib/projectMetrics";
+import { AppColorPalette } from "@/lib/categoryColors";
 import {
   normalizeExpenseFromSheet,
   normalizeIncomeFromSheet,
@@ -66,6 +67,7 @@ export default function HomePage() {
   const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("light");
+  const [colorPalette, setColorPalette] = useState<AppColorPalette>("forest");
   const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(null);
   const [scriptUrl, setScriptUrl] = useState<string>(DEFAULT_SCRIPT_URL);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -203,6 +205,7 @@ export default function HomePage() {
   // Load initial settings & local data
   useEffect(() => {
     const savedTheme = localStorage.getItem("app_theme");
+    const savedPalette = localStorage.getItem("app_color_palette");
     const savedCategoriesRaw = localStorage.getItem("custom_categories");
     const savedHiddenRaw = localStorage.getItem("hidden_categories");
     const loadedReminder = loadReminderSettings();
@@ -216,6 +219,14 @@ export default function HomePage() {
 
     const initTimer = window.setTimeout(() => {
       if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+      if (
+        savedPalette === "forest" ||
+        savedPalette === "violet" ||
+        savedPalette === "sunshine" ||
+        savedPalette === "blossom"
+      ) {
+        setColorPalette(savedPalette);
+      }
       setReminderSettings(loadedReminder);
       setTodayKey(initialToday);
       if (shouldOpenFormTab) setIsExpenseFormOpen(true);
@@ -579,6 +590,11 @@ export default function HomePage() {
     localStorage.setItem("app_theme", next);
   };
 
+  const handleSelectColorPalette = (next: AppColorPalette) => {
+    setColorPalette(next);
+    localStorage.setItem("app_color_palette", next);
+  };
+
   const syncAddedExpenseToSheet = async (expense: ExpenseItem) => {
     if (!scriptUrl) return;
     setIsLoading(true);
@@ -915,7 +931,8 @@ export default function HomePage() {
   return (
     <div
       data-theme={theme}
-      className="app-shell min-h-[100dvh] pb-24 md:pb-28 font-sans antialiased"
+      data-palette={colorPalette}
+      className="app-shell min-h-[100dvh] pb-28 md:pb-32 font-sans antialiased"
     >
       {/* Floating Global Toast Notification */}
       {toast && (
@@ -1110,6 +1127,10 @@ export default function HomePage() {
             }}
             onMarkPaid={handleTogglePaymentStatus}
             onAddNewExpense={() => openExpenseForm()}
+            onAddNewIncome={() => {
+              setEditingIncome(null);
+              setIsIncomeOpen(true);
+            }}
             onRecordNextContractorWeek={handleRecordContractorWeek}
           />
         )}
@@ -1167,11 +1188,13 @@ export default function HomePage() {
             syncStatus={syncStatus}
             isLoading={isLoading}
             theme={theme}
+            colorPalette={colorPalette}
             categoryCount={categories.length}
             reminderSettings={reminderSettings}
             onRefreshSync={() => fetchSpreadsheetData(scriptUrl)}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onToggleTheme={toggleTheme}
+            onSelectColorPalette={handleSelectColorPalette}
             onOpenCategories={() => setIsCategoriesOpen(true)}
             onOpenReminder={() => setIsReminderOpen(true)}
             onOpenLaborRecap={() => setIsLaborRecapOpen(true)}

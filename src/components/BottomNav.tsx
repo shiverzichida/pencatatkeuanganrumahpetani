@@ -43,20 +43,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         type="button"
         onClick={() => onSelectSection(item.id)}
         aria-current={isActive ? "page" : undefined}
-        className="relative flex flex-col items-center justify-center gap-1 min-h-[54px] flex-1 py-1.5 transition-colors cursor-pointer select-none"
+        className="relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 py-1.5 rounded-[22px] transition-all cursor-pointer select-none"
         style={{
-          color: isActive ? "var(--emerald-deep)" : "var(--nav-inactive)",
+          backgroundColor: isActive ? "var(--nav-active-bg)" : "transparent",
+          color: isActive ? "var(--nav-active-fg)" : "var(--nav-inactive)",
         }}
       >
-        {isActive && (
-          <span
-            aria-hidden="true"
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full"
-            style={{ backgroundColor: "var(--emerald-deep)" }}
-          />
-        )}
-        <Icon className="w-[20px] h-[20px]" />
-        <span className="text-[10.5px] sm:text-[11px] font-semibold leading-none tracking-[0.005em] whitespace-nowrap">
+        <Icon className="w-[18px] h-[18px] shrink-0" />
+        <span className="text-[10px] sm:text-[11px] font-semibold leading-none tracking-[0.005em] whitespace-nowrap">
           {item.label}
         </span>
       </button>
@@ -66,31 +60,34 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Navigasi Utama"
-      className="fixed bottom-0 left-0 right-0 z-40 md:bottom-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-full md:max-w-lg"
+      className="fixed bottom-0 left-0 right-0 z-40 px-2.5 pb-2.5 sm:pb-4 pointer-events-none"
+      style={{
+        paddingBottom: "max(0.65rem, env(safe-area-inset-bottom, 0px))",
+      }}
     >
-      <div className="dash-bottom-nav md:dash-bottom-nav-pill md:rounded-2xl md:border-t md:pb-0">
-        <div className="max-w-lg mx-auto px-1.5 h-16 grid grid-cols-5 items-center relative">
+      <div className="dash-bottom-nav-dock pointer-events-auto max-w-lg mx-auto rounded-full px-1.5 py-1.5">
+        <div className="grid grid-cols-5 items-center gap-0.5 relative">
           {LEFT_ITEMS.map(renderTab)}
 
-          {/* Central Floating Quick Action Button (Deep Emerald + White Plus) */}
+          {/* Central Floating Colorful Quick Action Button */}
           <div className="flex items-center justify-center">
             <button
               type="button"
               onClick={onOpenQuickActions}
               aria-label="Tambah Transaksi"
               aria-expanded={isQuickActionOpen}
-              className="force-white -mt-6 w-14 h-14 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer select-none"
+              className="w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer select-none"
               style={{
-                backgroundColor: "var(--emerald-deep)",
-                color: "#FFFFFF",
-                border: "3px solid var(--bg-canvas)",
-                boxShadow: "0 6px 18px rgba(35, 114, 39, 0.36)",
+                backgroundColor: "var(--fab-bg)",
+                color: "var(--fab-fg)",
+                boxShadow: "0 6px 16px var(--fab-shadow)",
               }}
             >
               <Plus
                 className={`w-6 h-6 transition-transform duration-200 ${
                   isQuickActionOpen ? "rotate-45" : ""
                 }`}
+                strokeWidth={2.6}
               />
             </button>
           </div>

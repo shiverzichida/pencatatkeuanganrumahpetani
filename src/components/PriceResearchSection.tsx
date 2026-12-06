@@ -16,6 +16,7 @@ import {
 import { ExpenseItem } from "@/types/expense";
 import { ExpenseFormPrefill } from "@/components/ExpenseForm";
 import { isInternalTransferExpense } from "@/lib/transactionMeta";
+import { getCategoryColorVars } from "@/lib/categoryColors";
 import { formatDateDMonthY, formatRupiah, getTodayDateInput } from "@/lib/utils";
 
 const STORAGE_KEY = "local_price_research";
@@ -382,27 +383,30 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
         </div>
       </div>
 
-      {/* Compact Summary Strip */}
+      {/* Compact Colorful Summary Bento Strip */}
       <div className="grid grid-cols-2 gap-2.5">
         <div
-          className="dash-card rounded-2xl p-3"
-          style={{ borderTopWidth: "3px", borderTopColor: "var(--emerald-deep)" }}
+          className="rounded-2xl p-3.5 border"
+          style={{
+            backgroundColor: "var(--tile-lavender-bg)",
+            borderColor: "var(--tile-lavender-border)",
+          }}
         >
           <p
             className="text-xs font-medium leading-snug"
-            style={{ color: "var(--text-secondary)" }}
+            style={{ color: "var(--tile-lavender-sub)" }}
           >
             Survei Tersimpan
           </p>
           <p
             className="mt-1 text-base font-bold num-tabular leading-snug"
-            style={{ color: "var(--text-primary)" }}
+            style={{ color: "var(--tile-lavender-text)" }}
           >
             {quotes.length} harga
           </p>
           <p
             className="mt-0.5 text-[11px] font-normal truncate"
-            style={{ color: "var(--text-muted)" }}
+            style={{ color: "var(--tile-lavender-sub)" }}
           >
             {comparableCount > 0
               ? `${comparableCount} item dibandingkan`
@@ -411,24 +415,27 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
         </div>
 
         <div
-          className="dash-card rounded-2xl p-3"
-          style={{ borderTopWidth: "3px", borderTopColor: "var(--emerald-fresh)" }}
+          className="rounded-2xl p-3.5 border"
+          style={{
+            backgroundColor: "var(--tile-sky-bg)",
+            borderColor: "var(--tile-sky-border)",
+          }}
         >
           <p
             className="text-xs font-medium leading-snug"
-            style={{ color: "var(--text-secondary)" }}
+            style={{ color: "var(--tile-sky-sub)" }}
           >
             Referensi Riwayat Beli
           </p>
           <p
             className="mt-1 text-base font-bold num-tabular leading-snug"
-            style={{ color: "var(--emerald-deep)" }}
+            style={{ color: "var(--tile-sky-text)" }}
           >
             {purchaseHistory.length} item
           </p>
           <p
             className="mt-0.5 text-[11px] font-normal truncate"
-            style={{ color: "var(--text-muted)" }}
+            style={{ color: "var(--tile-sky-sub)" }}
           >
             Otomatis dari transaksi proyek
           </p>
@@ -791,7 +798,9 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
               )}
             </div>
           ) : (
-            quoteGroups.map((group) => (
+            quoteGroups.map((group) => {
+              const catColor = getCategoryColorVars(group.category);
+              return (
               <section
                 key={group.key}
                 className="dash-card rounded-2xl overflow-hidden"
@@ -799,20 +808,20 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
                 <div
                   className="px-4 py-3 flex items-center justify-between gap-2 border-b"
                   style={{
-                    backgroundColor: "var(--bg-sage)",
-                    borderColor: "var(--border-subtle)",
+                    backgroundColor: catColor.bg,
+                    borderColor: catColor.border,
                   }}
                 >
                   <div className="min-w-0">
                     <h3
                       className="text-[13px] font-semibold truncate leading-snug"
-                      style={{ color: "var(--text-primary)" }}
+                      style={{ color: catColor.text }}
                     >
                       {group.displayName}
                     </h3>
                     <p
                       className="text-[11px] font-normal truncate mt-0.5"
-                      style={{ color: "var(--text-secondary)" }}
+                      style={{ color: catColor.sub }}
                     >
                       {group.category} • {group.items.length} toko
                     </p>
@@ -822,8 +831,8 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
                     <span
                       className="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold num-tabular"
                       style={{
-                        backgroundColor: "var(--emerald-soft)",
-                        color: "var(--emerald-text)",
+                        backgroundColor: "var(--bg-surface)",
+                        color: "var(--tile-mint-text)",
                       }}
                     >
                       <TrendingDown className="w-3 h-3" />
@@ -957,7 +966,8 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
                   })}
                 </ul>
               </section>
-            ))
+              );
+            })
           )}
         </div>
       )}

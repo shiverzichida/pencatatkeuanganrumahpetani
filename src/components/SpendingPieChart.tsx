@@ -5,7 +5,7 @@ import { Layers } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { ExpenseItem } from "@/types/expense";
 
-const SEGMENT_COLORS = ["#237227", "#519A66", "#FFAA00", "#FFD786", "#1B5A1E", "#7CB98B", "#D98600", "#39884B", "#C84B31"];
+const SEGMENT_COLORS = ["#237227", "#FFAA00", "#0284C7", "#E11D48", "#7C3AED", "#519A66", "#EA580C", "#0D9488", "#FFD786"];
 
 interface SpendingPieChartProps {
   expenses: ExpenseItem[];

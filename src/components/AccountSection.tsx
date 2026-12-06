@@ -5,6 +5,7 @@ import {
   Bell,
   Calculator,
   Camera,
+  Check,
   ChevronRight,
   ClipboardList,
   Cloud,
@@ -13,11 +14,13 @@ import {
   Layers,
   MessageSquareText,
   Moon,
+  Palette,
   RefreshCw,
   Sun,
 } from "lucide-react";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
 import { ReminderSettings } from "@/lib/reminder";
+import { AppColorPalette, PALETTE_PRESETS } from "@/lib/categoryColors";
 import { formatRupiah } from "@/lib/utils";
 
 interface AccountSectionProps {
@@ -25,11 +28,13 @@ interface AccountSectionProps {
   syncStatus: "synced" | "local" | "syncing" | "error";
   isLoading: boolean;
   theme: "dark" | "light";
+  colorPalette: AppColorPalette;
   categoryCount: number;
   reminderSettings: ReminderSettings;
   onRefreshSync: () => void;
   onOpenSettings: () => void;
   onToggleTheme: () => void;
+  onSelectColorPalette: (palette: AppColorPalette) => void;
   onOpenCategories: () => void;
   onOpenReminder: () => void;
   onOpenLaborRecap: () => void;
@@ -45,11 +50,13 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
   syncStatus,
   isLoading,
   theme,
+  colorPalette,
   categoryCount,
   reminderSettings,
   onRefreshSync,
   onOpenSettings,
   onToggleTheme,
+  onSelectColorPalette,
   onOpenCategories,
   onOpenReminder,
   onOpenLaborRecap,
@@ -64,23 +71,23 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
   const syncMeta = {
     synced: {
       label: "Terhubung",
-      bg: "var(--emerald-soft)",
-      color: "var(--emerald-text)",
+      bg: "var(--tile-mint-bg)",
+      color: "var(--tile-mint-text)",
     },
     syncing: {
       label: "Sinkron...",
-      bg: "var(--amber-soft)",
-      color: "var(--amber-text)",
+      bg: "var(--tile-gold-bg)",
+      color: "var(--tile-gold-text)",
     },
     error: {
       label: "Gagal Sinkron",
-      bg: "var(--danger-soft)",
-      color: "var(--danger-text)",
+      bg: "var(--tile-rose-bg)",
+      color: "var(--tile-rose-text)",
     },
     local: {
       label: "Mode Lokal",
-      bg: "var(--bg-subtle)",
-      color: "var(--text-secondary)",
+      bg: "var(--tile-lavender-bg)",
+      color: "var(--tile-lavender-text)",
     },
   }[syncStatus];
 
@@ -98,30 +105,30 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
           className="text-xs font-normal mt-0.5 leading-snug"
           style={{ color: "var(--text-muted)" }}
         >
-          Profil proyek, alat bantu, impor data, dan pengaturan aplikasi
+          Profil proyek, tema warna, alat bantu, dan pengaturan aplikasi
         </p>
       </div>
 
-      {/* Project Profile Card (Deep Emerald Focal Card) */}
+      {/* Project Profile Card */}
       <section
         aria-label="Profil Proyek"
-        className="dash-hero-emerald rounded-2xl p-4 sm:p-5 space-y-3.5"
+        className="dash-hero-emerald rounded-3xl p-4 sm:p-5 space-y-3.5"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span
-              className="force-white inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-none"
+              className="hero-fg inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-none"
               style={{
                 backgroundColor: "var(--hero-pill-bg)",
                 border: "1px solid var(--hero-pill-border)",
-                color: "#FFFFFF",
+                color: "var(--hero-text)",
               }}
             >
               RAB 2 Lantai
             </span>
             <h3
-              className="force-white mt-2 text-lg font-bold tracking-[-0.015em] leading-snug"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-2 text-lg font-bold tracking-[-0.015em] leading-snug"
+              style={{ color: "var(--hero-text)" }}
             >
               Bangun Rumah Nahel
             </h3>
@@ -146,8 +153,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               Anggaran RAB
             </p>
             <p
-              className="force-white mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate"
+              style={{ color: "var(--hero-text)" }}
             >
               {formatRupiah(approvedBudget)}
             </p>
@@ -161,8 +168,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               Batas Pesimis
             </p>
             <p
-              className="force-white mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate"
+              style={{ color: "var(--hero-text)" }}
             >
               {formatRupiah(pessimisticBudget)}
             </p>
@@ -176,12 +183,96 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               Kontrak Tukang
             </p>
             <p
-              className="force-white mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate"
-              style={{ color: "#FFFFFF" }}
+              className="hero-fg mt-0.5 text-xs sm:text-sm font-semibold num-tabular truncate"
+              style={{ color: "var(--hero-text)" }}
             >
               {formatRupiah(contractorMetric.contractValue)}
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Tema Warna Aplikasi (Threads-style Theme Picker) */}
+      <section aria-labelledby="account-palette-title" className="space-y-2">
+        <div className="flex items-center justify-between px-1">
+          <h3
+            id="account-palette-title"
+            className="text-xs font-semibold uppercase tracking-wide inline-flex items-center gap-1.5"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            <Palette className="w-3.5 h-3.5" style={{ color: "var(--emerald-deep)" }} />
+            Tema Warna
+          </h3>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-strong)",
+              color: "var(--text-primary)",
+            }}
+          >
+            {theme === "dark" ? (
+              <>
+                <Sun className="w-3 h-3" /> Mode Terang
+              </>
+            ) : (
+              <>
+                <Moon className="w-3 h-3" /> Mode Gelap
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {PALETTE_PRESETS.map((preset) => {
+            const isSelected = colorPalette === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onSelectColorPalette(preset.id)}
+                className="dash-card rounded-2xl p-3 text-left transition-transform active:scale-[0.98] cursor-pointer relative"
+                style={{
+                  borderColor: isSelected
+                    ? "var(--emerald-deep)"
+                    : "var(--border-subtle)",
+                  borderWidth: isSelected ? "2px" : "1px",
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    {preset.swatches.map((hex) => (
+                      <span
+                        key={hex}
+                        aria-hidden="true"
+                        className="w-4 h-4 rounded-full border border-black/10"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </div>
+                  {isSelected && (
+                    <span
+                      className="force-white w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: "var(--emerald-deep)",
+                        color: "#FFFFFF",
+                      }}
+                    >
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                    </span>
+                  )}
+                </div>
+                <p
+                  className="mt-2 text-xs font-semibold truncate"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  {preset.name}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -209,8 +300,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: "var(--amber-soft)",
-                  color: "var(--amber-text)",
+                  backgroundColor: "var(--tile-gold-bg)",
+                  color: "var(--tile-gold-text)",
                 }}
               >
                 <ClipboardList className="w-4 h-4" />
@@ -247,8 +338,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: "var(--emerald-soft)",
-                  color: "var(--emerald-text)",
+                  backgroundColor: "var(--tile-sky-bg)",
+                  color: "var(--tile-sky-text)",
                 }}
               >
                 <Download className="w-4 h-4" />
@@ -284,8 +375,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: "var(--bg-sage)",
-                  color: "var(--emerald-text)",
+                  backgroundColor: "var(--tile-lavender-bg)",
+                  color: "var(--tile-lavender-text)",
                 }}
               >
                 <Layers className="w-4 h-4" />
@@ -321,8 +412,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  color: "var(--text-secondary)",
+                  backgroundColor: "var(--tile-peach-bg)",
+                  color: "var(--tile-peach-text)",
                 }}
               >
                 <Calculator className="w-4 h-4" />
@@ -350,7 +441,7 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
         </div>
       </section>
 
-      {/* Impor & Otomatisasi */}
+      {/* Impor & Otomatisasi (Colorful Bento Tiles) */}
       <section aria-labelledby="account-import-title" className="space-y-2">
         <h3
           id="account-import-title"
@@ -364,13 +455,17 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
           <button
             type="button"
             onClick={onOpenReceiptImport}
-            className="dash-card rounded-2xl p-3.5 flex items-center gap-2.5 text-left cursor-pointer active:opacity-80"
+            className="rounded-2xl p-3.5 flex items-center gap-2.5 text-left cursor-pointer active:opacity-85 border"
+            style={{
+              backgroundColor: "var(--tile-sky-bg)",
+              borderColor: "var(--tile-sky-border)",
+            }}
           >
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: "var(--emerald-soft)",
-                color: "var(--emerald-text)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--tile-sky-text)",
               }}
             >
               <Camera className="w-4 h-4" />
@@ -378,13 +473,13 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
             <div className="min-w-0">
               <p
                 className="text-xs font-semibold truncate"
-                style={{ color: "var(--text-primary)" }}
+                style={{ color: "var(--tile-sky-text)" }}
               >
                 Scan Nota
               </p>
               <p
                 className="text-[11px] font-normal truncate"
-                style={{ color: "var(--text-muted)" }}
+                style={{ color: "var(--tile-sky-sub)" }}
               >
                 Foto &amp; OCR
               </p>
@@ -394,13 +489,17 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
           <button
             type="button"
             onClick={onOpenWhatsAppImport}
-            className="dash-card rounded-2xl p-3.5 flex items-center gap-2.5 text-left cursor-pointer active:opacity-80"
+            className="rounded-2xl p-3.5 flex items-center gap-2.5 text-left cursor-pointer active:opacity-85 border"
+            style={{
+              backgroundColor: "var(--tile-mint-bg)",
+              borderColor: "var(--tile-mint-border)",
+            }}
           >
             <div
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: "var(--bg-sage)",
-                color: "var(--emerald-text)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--tile-mint-text)",
               }}
             >
               <MessageSquareText className="w-4 h-4" />
@@ -408,13 +507,13 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
             <div className="min-w-0">
               <p
                 className="text-xs font-semibold truncate"
-                style={{ color: "var(--text-primary)" }}
+                style={{ color: "var(--tile-mint-text)" }}
               >
                 Impor WA
               </p>
               <p
                 className="text-[11px] font-normal truncate"
-                style={{ color: "var(--text-muted)" }}
+                style={{ color: "var(--tile-mint-sub)" }}
               >
                 Tempel teks chat
               </p>
@@ -511,8 +610,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  color: "var(--text-secondary)",
+                  backgroundColor: "var(--tile-teal-bg)",
+                  color: "var(--tile-teal-text)",
                 }}
               >
                 <FolderKanban className="w-4 h-4" />
@@ -549,12 +648,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: reminderSettings.enabled
-                    ? "var(--emerald-soft)"
-                    : "var(--bg-subtle)",
-                  color: reminderSettings.enabled
-                    ? "var(--emerald-text)"
-                    : "var(--text-secondary)",
+                  backgroundColor: "var(--tile-rose-bg)",
+                  color: "var(--tile-rose-text)",
                 }}
               >
                 <Bell className="w-4 h-4" />
@@ -581,55 +676,6 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
               style={{ color: "var(--text-muted)" }}
             />
           </button>
-
-          {/* Theme Switch */}
-          <div
-            className="px-4 py-3.5 flex items-center justify-between gap-3"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{
-                  backgroundColor: "var(--bg-subtle)",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                {theme === "dark" ? (
-                  <Moon className="w-4 h-4" />
-                ) : (
-                  <Sun className="w-4 h-4" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p
-                  className="text-[13px] font-semibold truncate"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  Tampilan Aplikasi
-                </p>
-                <p
-                  className="text-xs font-normal truncate mt-0.5"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {theme === "dark" ? "Mode Gelap aktif" : "Mode Terang aktif"}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border cursor-pointer"
-              style={{
-                backgroundColor: "var(--bg-sage)",
-                borderColor: "var(--border-strong)",
-                color: "var(--emerald-text)",
-              }}
-            >
-              {theme === "dark" ? "Ganti Terang" : "Ganti Gelap"}
-            </button>
-          </div>
         </div>
       </section>
     </div>
