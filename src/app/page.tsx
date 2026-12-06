@@ -941,13 +941,13 @@ export default function HomePage() {
             </div>
             <div className="min-w-0">
               <h1
-                className="text-[15px] font-extrabold tracking-tight truncate leading-tight"
+                className="text-[15px] font-bold tracking-[-0.015em] truncate leading-snug"
                 style={{ color: "var(--text-primary)" }}
               >
                 Bangun Rumah Nahel
               </h1>
               <p
-                className="text-xs font-medium truncate leading-tight mt-0.5"
+                className="text-xs font-normal truncate leading-snug mt-0.5"
                 style={{ color: "var(--text-secondary)" }}
               >
                 Jl. Petani Gg. Ibrahim, Pontianak

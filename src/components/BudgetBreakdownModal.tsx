@@ -113,8 +113,8 @@ export const BudgetBreakdownModal: React.FC<BudgetBreakdownModalProps> = ({
                       </button>
                     )}
                   </span>
-                  <span className="text-slate-400 flex-shrink-0 text-right">
-                    <span className="font-bold text-white">{formatRupiah(cat.spent)}</span>
+                  <span className="text-slate-400 flex-shrink-0 text-right num-tabular">
+                    <span className="font-semibold text-white">{formatRupiah(cat.spent)}</span>
                     <span className="text-slate-500 text-[11px]"> / {formatRupiah(cat.budget)}</span>
                   </span>
                 </div>
@@ -130,7 +130,7 @@ export const BudgetBreakdownModal: React.FC<BudgetBreakdownModalProps> = ({
                     style={{ width: `${Math.min(cat.percent, 100)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-slate-400 num-tabular">
                   <span>{cat.percent}% terpakai</span>
                   {cat.isCategoryDanger ? (
                     <span className="text-rose-400 font-semibold flex items-center gap-0.5">

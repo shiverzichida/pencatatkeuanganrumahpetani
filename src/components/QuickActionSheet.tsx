@@ -135,7 +135,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 <ArrowUpRight className="w-4 h-4" />
               </div>
               <p
-                className="text-xs font-bold"
+                className="text-xs font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Tambah Pengeluaran
@@ -170,7 +170,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 <ArrowDownLeft className="w-4 h-4" />
               </div>
               <p
-                className="text-xs font-bold"
+                className="text-xs font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Tambah Pemasukan
@@ -203,7 +203,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <p
-                className="text-xs font-bold"
+                className="text-xs font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Catat Pembayaran
@@ -240,7 +240,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 <ScanText className="w-4 h-4" />
               </div>
               <p
-                className="text-xs font-bold"
+                className="text-xs font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 Upload Nota
@@ -289,7 +289,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span
-                          className="text-xs font-bold num-tabular"
+                          className="text-xs font-semibold num-tabular"
                           style={{ color: "var(--orange-text)" }}
                         >
                           {formatRupiah(Number(item.totalPrice) || 0)}

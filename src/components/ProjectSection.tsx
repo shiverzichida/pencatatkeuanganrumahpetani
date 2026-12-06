@@ -71,7 +71,7 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChangeSubTab(tab.id)}
-              className={`py-2 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 isActive ? "force-white" : ""
               }`}
               style={{
@@ -186,7 +186,7 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
                       </div>
                       <div className="text-right shrink-0 num-tabular">
                         <p
-                          className="text-xs font-bold"
+                          className="text-xs font-semibold"
                           style={{ color: "var(--text-primary)" }}
                         >
                           {formatRupiah(cat.actualCost)}
@@ -275,7 +275,7 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
                   Kontrak Jasa Tukang Borongan
                 </p>
                 <h2
-                  className="force-white mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight num-tabular"
+                  className="force-white mt-1 text-2xl sm:text-3xl font-bold tracking-[-0.02em] num-tabular leading-tight"
                   style={{ color: "#FFFFFF" }}
                 >
                   {formatRupiah(contractorMetric.paidAmount)}
@@ -319,7 +319,7 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
             >
               <span style={{ color: "var(--hero-subtext)" }}>Sisa Kontrak</span>
               <span
-                className="force-white font-extrabold"
+                className="force-white font-semibold"
                 style={{ color: "#FFFFFF" }}
               >
                 {formatRupiah(contractorMetric.remainingAmount)}
@@ -414,7 +414,7 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span
-                          className="text-xs sm:text-sm font-bold num-tabular"
+                          className="text-xs sm:text-sm font-semibold num-tabular"
                           style={{ color: "var(--text-primary)" }}
                         >
                           {formatRupiah(Number(item.totalPrice) || 0)}

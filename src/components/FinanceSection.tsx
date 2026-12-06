@@ -95,7 +95,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChangeSubTab(tab.id)}
-              className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 isActive ? "force-white" : ""
               }`}
               style={{
@@ -188,7 +188,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                   Saldo Tersedia • BCA Audi
                 </p>
                 <h2
-                  className={`mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight num-tabular ${
+                  className={`mt-1 text-2xl sm:text-3xl font-bold tracking-[-0.02em] num-tabular leading-tight ${
                     metrics.availableCashBalance >= 0 ? "force-white" : ""
                   }`}
                   style={{
@@ -219,22 +219,22 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               style={{ borderColor: "var(--hero-divider)" }}
             >
               <div>
-                <p className="text-xs" style={{ color: "var(--hero-subtext)" }}>
+                <p className="text-xs font-normal" style={{ color: "var(--hero-subtext)" }}>
                   Total Uang Masuk ({incomes.length}x)
                 </p>
                 <p
-                  className="force-white mt-0.5 text-sm font-bold num-tabular"
+                  className="force-white mt-0.5 text-sm font-semibold num-tabular"
                   style={{ color: "#FFFFFF" }}
                 >
                   {formatRupiah(metrics.totalIncome)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs" style={{ color: "var(--hero-subtext)" }}>
+                <p className="text-xs font-normal" style={{ color: "var(--hero-subtext)" }}>
                   Total Pengeluaran
                 </p>
                 <p
-                  className="force-white mt-0.5 text-sm font-bold num-tabular"
+                  className="force-white mt-0.5 text-sm font-semibold num-tabular"
                   style={{ color: "#FFFFFF" }}
                 >
                   {formatRupiah(metrics.actualConstructionCost)}
@@ -320,7 +320,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span
-                          className="text-xs sm:text-sm font-bold num-tabular"
+                          className="text-xs sm:text-sm font-semibold num-tabular"
                           style={{ color: "var(--mint-text)" }}
                         >
                           +{formatRupiah(Number(inc.amount) || 0)}
@@ -376,13 +376,13 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                   <MessageSquareText className="w-5 h-5" />
                 </div>
                 <h3
-                  className="text-sm font-bold"
+                  className="text-sm font-semibold"
                   style={{ color: "var(--text-primary)" }}
                 >
                   Impor Chat WhatsApp
                 </h3>
                 <p
-                  className="text-xs leading-relaxed"
+                  className="text-xs font-normal leading-relaxed"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   Tempel catatan belanja dari grup atau chat WhatsApp untuk otomatis
@@ -414,13 +414,13 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                   <ScanText className="w-5 h-5" />
                 </div>
                 <h3
-                  className="text-sm font-bold"
+                  className="text-sm font-semibold"
                   style={{ color: "var(--text-primary)" }}
                 >
                   Upload &amp; Scan Nota (OCR)
                 </h3>
                 <p
-                  className="text-xs leading-relaxed"
+                  className="text-xs font-normal leading-relaxed"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   Ambil atau unggah foto struk toko bangunan untuk membaca item,

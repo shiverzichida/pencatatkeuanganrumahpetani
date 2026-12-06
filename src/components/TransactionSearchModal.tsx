@@ -214,7 +214,7 @@ export const TransactionSearchModal: React.FC<TransactionSearchModalProps> = ({
                           : {}),
                       }))
                     }
-                    className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       isActive ? "force-white" : ""
                     }`}
                     style={{
@@ -597,7 +597,7 @@ export const TransactionSearchModal: React.FC<TransactionSearchModalProps> = ({
                     <div className="shrink-0 flex items-center gap-2">
                       <div className="text-right">
                         <p
-                          className="text-[13px] font-bold num-tabular"
+                          className="text-[13px] font-semibold num-tabular"
                           style={{
                             color: isIncome
                               ? "var(--mint-text)"

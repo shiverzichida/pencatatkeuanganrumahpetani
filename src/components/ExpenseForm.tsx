@@ -887,12 +887,12 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
                 Total Estimasi Biaya:
               </span>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs font-normal text-slate-400 num-tabular">
                 {qty} {unit || "item"} × {formatRupiah(unitPrice)}
               </span>
             </div>
             <div className="text-right">
-              <span className="text-base sm:text-lg font-black text-emerald-400 font-mono tracking-tight tabular-nums block">
+              <span className="text-base sm:text-lg font-bold text-emerald-400 tracking-[-0.015em] num-tabular block">
                 {formatRupiah(calculatedTotal)}
               </span>
             </div>

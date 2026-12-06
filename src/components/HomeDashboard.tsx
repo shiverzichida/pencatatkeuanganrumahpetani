@@ -79,13 +79,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p
-              className="text-xs font-medium tracking-wide"
+              className="text-xs font-medium tracking-normal leading-snug"
               style={{ color: "var(--hero-subtext)" }}
             >
               Biaya Konstruksi Terpakai
             </p>
             <h2
-              className="force-white mt-1 text-[1.9rem] sm:text-[2.2rem] font-extrabold tracking-tight num-tabular leading-tight"
+              className="force-white mt-1 text-[1.875rem] sm:text-[2.125rem] font-bold tracking-[-0.02em] num-tabular leading-[1.15]"
               style={{ color: "#FFFFFF" }}
             >
               {formatRupiah(actualConstructionCost)}
@@ -93,7 +93,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
 
           <span
-            className={`shrink-0 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold num-tabular ${
+            className={`shrink-0 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold num-tabular leading-none ${
               isOverBudget
                 ? "force-white"
                 : isNearLimit
@@ -149,13 +149,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="min-w-0">
             <p
-              className="text-xs font-medium"
+              className="text-xs font-normal leading-snug"
               style={{ color: "var(--hero-subtext)" }}
             >
               Anggaran Disetujui
             </p>
             <p
-              className="force-white mt-0.5 text-sm sm:text-base font-bold num-tabular truncate"
+              className="force-white mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate leading-snug"
               style={{ color: "#FFFFFF" }}
             >
               {formatRupiah(approvedBudget)}
@@ -164,13 +164,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
           <div className="min-w-0 text-right">
             <p
-              className="text-xs font-medium"
+              className="text-xs font-normal leading-snug"
               style={{ color: "var(--hero-subtext)" }}
             >
               {remainingBudget >= 0 ? "Sisa Anggaran" : "Melebihi Anggaran"}
             </p>
             <p
-              className={`mt-0.5 text-sm sm:text-base font-bold num-tabular truncate ${
+              className={`mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate leading-snug ${
                 remainingBudget >= 0 ? "force-white" : ""
               }`}
               style={{
@@ -222,7 +222,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="flex items-center justify-between gap-1">
             <span
-              className="text-xs font-semibold"
+              className="text-xs font-medium leading-snug"
               style={{ color: "var(--text-secondary)" }}
             >
               Saldo Kas Proyek
@@ -233,7 +233,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             />
           </div>
           <p
-            className="mt-1.5 text-base sm:text-lg font-extrabold tracking-tight num-tabular truncate"
+            className="mt-1.5 text-base sm:text-lg font-bold tracking-[-0.015em] num-tabular truncate leading-snug"
             style={{
               color:
                 availableCashBalance >= 0
@@ -244,7 +244,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {formatRupiah(availableCashBalance)}
           </p>
           <p
-            className="mt-1 text-xs font-medium num-tabular truncate"
+            className="mt-1 text-xs font-normal num-tabular truncate leading-snug"
             style={{ color: "var(--text-muted)" }}
           >
             Masuk {formatRupiah(totalIncome)}
@@ -263,7 +263,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="flex items-center justify-between gap-1">
             <span
-              className="text-xs font-semibold"
+              className="text-xs font-medium leading-snug"
               style={{ color: "var(--text-secondary)" }}
             >
               Belum Dibayar
@@ -274,7 +274,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             />
           </div>
           <p
-            className="mt-1.5 text-base sm:text-lg font-extrabold tracking-tight num-tabular truncate"
+            className="mt-1.5 text-base sm:text-lg font-bold tracking-[-0.015em] num-tabular truncate leading-snug"
             style={{
               color:
                 outstandingUnpaidTotal > 0
@@ -285,7 +285,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {formatRupiah(outstandingUnpaidTotal)}
           </p>
           <p
-            className="mt-1 text-xs font-medium truncate"
+            className="mt-1 text-xs font-medium truncate leading-snug"
             style={{
               color:
                 unpaidItems.length > 0
@@ -305,7 +305,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="flex items-center justify-between px-0.5">
           <h3
             id="home-recent-title"
-            className="text-sm font-bold tracking-tight"
+            className="text-sm font-semibold tracking-[-0.01em] leading-snug"
             style={{ color: "var(--text-primary)" }}
           >
             Transaksi Terbaru
@@ -313,7 +313,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={() => onOpenTransactions("ALL")}
-            className="text-xs font-bold inline-flex items-center gap-0.5 py-1 cursor-pointer"
+            className="text-xs font-semibold inline-flex items-center gap-0.5 py-1 cursor-pointer"
             style={{ color: "var(--emerald-deep)" }}
           >
             Lihat semua
@@ -334,7 +334,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             style={{ color: "var(--emerald-deep)" }}
           />
           <span
-            className="text-xs font-medium truncate flex-1"
+            className="text-xs font-normal truncate flex-1"
             style={{ color: "var(--text-muted)" }}
           >
             Cari transaksi (barang, toko, kategori, tanggal)...
@@ -375,13 +375,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     >
                       <div className="min-w-0 flex-1">
                         <p
-                          className="text-[13px] font-bold truncate"
+                          className="text-[13px] font-semibold truncate leading-snug"
                           style={{ color: "var(--text-primary)" }}
                         >
                           {item.itemName || "Pengeluaran"}
                         </p>
                         <div
-                          className="mt-0.5 text-xs flex items-center gap-1 min-w-0"
+                          className="mt-0.5 text-xs font-normal flex items-center gap-1 min-w-0 leading-snug"
                           style={{ color: "var(--text-muted)" }}
                         >
                           <span className="truncate">
@@ -398,13 +398,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
                       <div className="shrink-0 text-right">
                         <p
-                          className="text-[13px] font-extrabold num-tabular"
+                          className="text-[13px] font-semibold num-tabular leading-snug"
                           style={{ color: "var(--text-primary)" }}
                         >
                           {formatRupiah(Number(item.totalPrice) || 0)}
                         </p>
                         <span
-                          className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                          className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium leading-none"
                           style={{
                             backgroundColor: isBon
                               ? "var(--amber-soft)"
@@ -434,7 +434,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="flex items-center justify-between px-0.5">
           <h3
             id="home-budget-category-title"
-            className="text-sm font-bold tracking-tight"
+            className="text-sm font-semibold tracking-[-0.01em] leading-snug"
             style={{ color: "var(--text-primary)" }}
           >
             Anggaran per Kategori
@@ -442,7 +442,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             type="button"
             onClick={onOpenReports}
-            className="text-xs font-bold inline-flex items-center gap-0.5 py-1 cursor-pointer"
+            className="text-xs font-semibold inline-flex items-center gap-0.5 py-1 cursor-pointer"
             style={{ color: "var(--emerald-deep)" }}
           >
             Laporan
@@ -454,7 +454,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="p-4 space-y-3.5">
             {displayedCategories.length === 0 ? (
               <p
-                className="text-xs text-center py-2"
+                className="text-xs font-normal text-center py-2"
                 style={{ color: "var(--text-muted)" }}
               >
                 Belum ada pos anggaran terdaftar.
@@ -466,13 +466,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <div key={cat.category} className="space-y-1.5">
                     <div className="flex items-baseline justify-between gap-2">
                       <span
-                        className="text-xs font-bold truncate"
+                        className="text-xs font-semibold truncate leading-snug"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {cat.category}
                       </span>
                       <span
-                        className="text-xs font-extrabold num-tabular shrink-0"
+                        className="text-xs font-semibold num-tabular shrink-0 leading-snug"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {formatRupiah(cat.actualCost)}
@@ -497,12 +497,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </div>
 
                     <div
-                      className="flex items-center justify-between text-xs num-tabular"
+                      className="flex items-center justify-between text-xs font-normal num-tabular leading-snug"
                       style={{ color: "var(--text-muted)" }}
                     >
                       <span>Anggaran {formatRupiah(cat.approvedBudget)}</span>
                       <span
-                        className="font-semibold"
+                        className="font-medium"
                         style={{
                           color: cat.isOverBudget
                             ? "var(--danger-text)"
@@ -546,7 +546,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="flex items-center justify-between px-0.5">
           <h3
             id="home-upcoming-title"
-            className="text-sm font-bold tracking-tight"
+            className="text-sm font-semibold tracking-[-0.01em] leading-snug"
             style={{ color: "var(--text-primary)" }}
           >
             Pembayaran Mendatang
@@ -564,14 +564,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           >
             <div className="flex items-center justify-between gap-2">
               <p
-                className="text-xs font-bold"
+                className="text-xs font-semibold leading-snug"
                 style={{ color: "var(--text-primary)" }}
               >
                 Tagihan / Bon Toko
               </p>
               {unpaidNonLaborItems.length > 0 && (
                 <span
-                  className="text-xs font-bold px-2.5 py-0.5 rounded-full"
+                  className="text-xs font-medium px-2.5 py-0.5 rounded-full num-tabular"
                   style={{
                     backgroundColor: "var(--amber-soft)",
                     color: "var(--amber-text)",
@@ -584,7 +584,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
 
             {unpaidNonLaborItems.length === 0 ? (
-              <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+              <p className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>
                 Tidak ada tagihan material yang belum dibayar.
               </p>
             ) : (
@@ -600,13 +600,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   >
                     <div className="min-w-0 flex-1">
                       <p
-                        className="text-xs font-bold truncate"
+                        className="text-xs font-semibold truncate leading-snug"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {item.itemName}
                       </p>
                       <div
-                        className="text-xs flex items-center gap-1 min-w-0 mt-0.5"
+                        className="text-xs font-normal flex items-center gap-1 min-w-0 mt-0.5 leading-snug"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         <span className="truncate">
@@ -622,7 +622,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className="text-xs font-extrabold num-tabular"
+                        className="text-xs font-semibold num-tabular"
                         style={{ color: "var(--amber-text)" }}
                       >
                         {formatRupiah(Number(item.totalPrice) || 0)}
@@ -631,7 +631,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         type="button"
                         onClick={() => onMarkPaid(item)}
                         title="Tandai sudah lunas"
-                        className="force-white inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"
+                        className="force-white inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
                         style={{
                           backgroundColor: "var(--emerald-deep)",
                           color: "#FFFFFF",
@@ -648,7 +648,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenTransactions("Bon")}
-                      className="text-xs font-bold cursor-pointer"
+                      className="text-xs font-semibold cursor-pointer"
                       style={{ color: "var(--emerald-deep)" }}
                     >
                       Lihat {unpaidNonLaborItems.length - 4} tagihan lainnya →
@@ -670,13 +670,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p
-                  className="text-xs font-bold"
+                  className="text-xs font-semibold leading-snug"
                   style={{ color: "var(--text-primary)" }}
                 >
                   Termin Tukang Borongan
                 </p>
                 <p
-                  className="mt-0.5 text-xs"
+                  className="mt-0.5 text-xs font-normal leading-snug"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {contractorMetric.weeksRecorded > 0
@@ -686,13 +686,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
               <div className="text-right shrink-0">
                 <p
-                  className="text-xs font-extrabold num-tabular"
+                  className="text-xs font-semibold num-tabular leading-snug"
                   style={{ color: "var(--text-primary)" }}
                 >
                   {formatRupiah(contractorMetric.remainingAmount)}
                 </p>
                 <p
-                  className="text-[11px] font-medium"
+                  className="text-[11px] font-normal leading-snug"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   sisa kontrak
@@ -706,7 +706,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 onClick={() =>
                   onRecordNextContractorWeek(contractorMetric.nextWeekNo)
                 }
-                className="force-white rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+                className="force-white rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                 style={{
                   backgroundColor: "var(--emerald-deep)",
                   color: "#FFFFFF",
@@ -717,7 +717,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <button
                 type="button"
                 onClick={onOpenWorkforce}
-                className="rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer border"
+                className="rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer border"
                 style={{
                   backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-strong)",
@@ -736,14 +736,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           >
             <div className="flex items-center justify-between gap-2">
               <p
-                className="text-xs font-bold"
+                className="text-xs font-semibold leading-snug"
                 style={{ color: "var(--text-primary)" }}
               >
                 Upah Pekerja
               </p>
               {contractorMetric.unpaidLaborItems.length > 0 ? (
                 <span
-                  className="text-xs font-bold px-2.5 py-0.5 rounded-full"
+                  className="text-xs font-medium px-2.5 py-0.5 rounded-full num-tabular"
                   style={{
                     backgroundColor: "var(--amber-soft)",
                     color: "var(--amber-text)",
@@ -754,7 +754,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </span>
               ) : (
                 <span
-                  className="text-xs font-medium num-tabular"
+                  className="text-xs font-normal num-tabular"
                   style={{ color: "var(--text-muted)" }}
                 >
                   Sisa pos tambahan {formatRupiah(contractorMetric.otherLaborRemaining)}
@@ -775,13 +775,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   >
                     <div className="min-w-0">
                       <p
-                        className="text-xs font-bold truncate"
+                        className="text-xs font-semibold truncate leading-snug"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {item.itemName}
                       </p>
                       <p
-                        className="text-xs"
+                        className="text-xs font-normal leading-snug"
                         style={{ color: "var(--text-secondary)" }}
                       >
                         {item.category} • {formatDateDMonthY(item.date)}
@@ -789,7 +789,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className="text-xs font-extrabold num-tabular"
+                        className="text-xs font-semibold num-tabular"
                         style={{ color: "var(--amber-text)" }}
                       >
                         {formatRupiah(Number(item.totalPrice) || 0)}
@@ -797,7 +797,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       <button
                         type="button"
                         onClick={() => onMarkPaid(item)}
-                        className="force-white inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"
+                        className="force-white inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
                         style={{
                           backgroundColor: "var(--emerald-deep)",
                           color: "#FFFFFF",
@@ -811,7 +811,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 ))}
               </ul>
             ) : (
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              <p className="text-xs font-normal leading-relaxed" style={{ color: "var(--text-muted)" }}>
                 {contractorMetric.averageWeeklyAmount > 0
                   ? `Rata-rata upah mingguan tercatat ${formatRupiah(
                       contractorMetric.averageWeeklyAmount

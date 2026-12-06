@@ -69,11 +69,11 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
           className="dash-card rounded-2xl p-3.5"
           style={{ borderTopWidth: "3px", borderTopColor: "var(--emerald-fresh)" }}
         >
-          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-xs font-medium leading-snug" style={{ color: "var(--text-secondary)" }}>
             Total Pemasukan
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
+            className="mt-1 text-sm sm:text-base font-bold tracking-[-0.015em] num-tabular leading-snug"
             style={{ color: "var(--emerald-deep)" }}
           >
             {formatRupiah(totalIncome)}
@@ -83,11 +83,11 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
           className="dash-card rounded-2xl p-3.5"
           style={{ borderTopWidth: "3px", borderTopColor: "var(--emerald-deep)" }}
         >
-          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-xs font-medium leading-snug" style={{ color: "var(--text-secondary)" }}>
             Total Biaya Konstruksi
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
+            className="mt-1 text-sm sm:text-base font-bold tracking-[-0.015em] num-tabular leading-snug"
             style={{ color: "var(--text-primary)" }}
           >
             {formatRupiah(actualConstructionCost)}
@@ -101,11 +101,11 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
               availableCashBalance >= 0 ? "var(--emerald-fresh)" : "var(--danger)",
           }}
         >
-          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-xs font-medium leading-snug" style={{ color: "var(--text-secondary)" }}>
             Saldo Kas Proyek
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
+            className="mt-1 text-sm sm:text-base font-bold tracking-[-0.015em] num-tabular leading-snug"
             style={{
               color:
                 availableCashBalance >= 0
@@ -124,11 +124,11 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
               outstandingUnpaidTotal > 0 ? "var(--amber)" : "var(--border-strong)",
           }}
         >
-          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+          <p className="text-xs font-medium leading-snug" style={{ color: "var(--text-secondary)" }}>
             Kewajiban Belum Dibayar
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
+            className="mt-1 text-sm sm:text-base font-bold tracking-[-0.015em] num-tabular leading-snug"
             style={{
               color:
                 outstandingUnpaidTotal > 0
@@ -152,7 +152,7 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3
-              className="text-sm font-bold"
+              className="text-sm font-semibold"
               style={{ color: "var(--text-primary)" }}
             >
               Realisasi vs Anggaran per Kategori
@@ -187,7 +187,7 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
                     {cat.category}
                   </span>
                   <span
-                    className="text-xs font-bold num-tabular shrink-0"
+                    className="text-xs font-semibold num-tabular shrink-0"
                     style={{ color: "var(--text-primary)" }}
                   >
                     {formatRupiah(cat.actualCost)}

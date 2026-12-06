@@ -135,7 +135,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               role="tab"
               aria-selected={activeTab === "integrations"}
               onClick={() => setActiveTab("integrations")}
-              className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 activeTab === "integrations" ? "force-white" : ""
               }`}
               style={{
@@ -154,7 +154,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               role="tab"
               aria-selected={activeTab === "general"}
               onClick={() => setActiveTab("general")}
-              className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 activeTab === "general" ? "force-white" : ""
               }`}
               style={{

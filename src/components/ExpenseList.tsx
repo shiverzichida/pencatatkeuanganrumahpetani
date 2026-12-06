@@ -208,7 +208,7 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
             </div>
             <div>
               <p className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">Total Tagihan Belum Lunas (Bon/Tempo)</p>
-              <h4 className="text-sm sm:text-base font-extrabold text-white">{formatRupiah(totalUnpaid)}</h4>
+              <h4 className="text-sm sm:text-base font-bold num-tabular text-white">{formatRupiah(totalUnpaid)}</h4>
             </div>
           </div>
           <button
@@ -378,7 +378,7 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
 
             <div className="flex items-center justify-between sm:justify-end gap-2 text-xs shrink-0">
               <span className="text-slate-400">Total Dibelanjakan:</span>
-              <span className="text-sm sm:text-base font-black font-mono tabular-nums text-emerald-400">
+              <span className="text-sm sm:text-base font-bold num-tabular text-emerald-400">
                 {formatRupiah(filteredTotalSpent)}
               </span>
             </div>
@@ -407,20 +407,20 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
                 <div className="px-3.5 sm:px-4 py-3 bg-slate-900/80 border-b border-white/10 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-11 h-11 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center shrink-0">
-                      <span className="text-lg sm:text-xl font-black font-mono tabular-nums text-white">
+                      <span className="text-lg sm:text-xl font-bold num-tabular text-white">
                         {meta.dayNumber}
                       </span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-bold text-white">{meta.weekday}</span>
+                        <span className="text-sm font-semibold text-white">{meta.weekday}</span>
                         {meta.relativeLabel && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                             {meta.relativeLabel}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400 truncate">
+                      <p className="text-xs font-normal text-slate-400 truncate">
                         {meta.monthYear ? `${meta.monthYear} • ` : ""}
                         {group.items.length} transaksi
                       </p>
@@ -428,14 +428,14 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] font-semibold text-slate-400 block">
+                    <span className="text-[10px] font-medium text-slate-400 block">
                       {meta.relativeLabel === "Hari ini" ? "Total Hari Ini" : "Total Harian"}
                     </span>
-                    <p className="text-sm sm:text-base font-black font-mono tabular-nums text-emerald-400">
+                    <p className="text-sm sm:text-base font-bold num-tabular text-emerald-400">
                       {formatRupiah(group.totalSpent)}
                     </p>
                     {group.unpaidTotal > 0 && (
-                      <p className="text-[10px] font-semibold text-amber-400 font-mono tabular-nums">
+                      <p className="text-[10px] font-medium text-amber-400 num-tabular">
                         Bon: {formatRupiah(group.unpaidTotal)}
                       </p>
                     )}
@@ -499,12 +499,12 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
                           )}
                         </div>
 
-                        <h4 className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                        <h4 className="text-sm font-semibold text-white group-hover:text-emerald-300 transition-colors">
                           {exp.itemName}
                         </h4>
 
-                        <div className="flex items-center gap-2 text-xs text-slate-400 flex-wrap">
-                          <span className="text-slate-300">
+                        <div className="flex items-center gap-2 text-xs font-normal text-slate-400 flex-wrap">
+                          <span className="text-slate-300 num-tabular">
                             {exp.qty} {exp.unit} × {formatRupiah(exp.unitPrice)}
                           </span>
                           {exp.notes && (
@@ -520,7 +520,7 @@ export const ExpenseList: React.FC<ExpenseListProps> = ({
                       <div className="flex items-center justify-between sm:justify-end gap-3 self-end sm:self-center w-full sm:w-auto pt-1 sm:pt-0">
                         <div className="text-right">
                           <p
-                            className={`text-sm sm:text-base font-black font-mono tabular-nums tracking-tight ${
+                            className={`text-sm sm:text-base font-semibold num-tabular tracking-[-0.01em] ${
                               exp.paymentStatus === "Bon / Tempo" ? "text-amber-400" : "text-emerald-400"
                             }`}
                           >

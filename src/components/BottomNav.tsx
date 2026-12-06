@@ -56,11 +56,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           />
         )}
         <Icon className="w-[21px] h-[21px]" />
-        <span
-          className={`text-[11px] leading-none ${
-            isActive ? "font-bold" : "font-semibold"
-          }`}
-        >
+        <span className="text-[11px] font-semibold leading-none tracking-[0.005em]">
           {item.label}
         </span>
       </button>

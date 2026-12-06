@@ -33,8 +33,8 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, on
     <section className="glass-panel rounded-2xl p-4 sm:p-5" aria-labelledby="spending-chart-title">
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 id="spending-chart-title" className="text-base sm:text-lg font-bold text-white">Komposisi Pengeluaran</h3>
-          <p className="text-sm text-slate-400">Bagian tiap kategori dari total transaksi tersimpan</p>
+          <h3 id="spending-chart-title" className="text-base sm:text-lg font-semibold text-white">Komposisi Pengeluaran</h3>
+          <p className="text-xs sm:text-sm font-normal text-slate-400">Bagian tiap kategori dari total transaksi tersimpan</p>
         </div>
         {onOpenBudgetBreakdown && (
           <button
@@ -70,9 +70,9 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, on
                   <span className="mt-1.5 h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: slice.color }} aria-hidden="true" />
                   <span className="break-words">{slice.category}</span>
                 </span>
-                <span className="shrink-0 text-right text-slate-300">
-                  <strong className="text-white">{formatRupiah(slice.amount)}</strong>
-                  <span className="ml-1 text-slate-400">{Math.round((slice.amount / total) * 100)}%</span>
+                <span className="shrink-0 text-right text-slate-300 num-tabular">
+                  <strong className="font-semibold text-white">{formatRupiah(slice.amount)}</strong>
+                  <span className="ml-1 font-medium text-slate-400">{Math.round((slice.amount / total) * 100)}%</span>
                 </span>
               </li>
             ))}
