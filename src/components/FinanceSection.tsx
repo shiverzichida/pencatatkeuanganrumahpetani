@@ -443,7 +443,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               }`}
               style={{
                 color:
-                  metrics.availableCashBalance >= 0 ? "#FFFFFF" : "#FECACA",
+                  metrics.availableCashBalance >= 0 ? "#FFFFFF" : "#FFC85C",
               }}
             >
               {formatRupiah(metrics.availableCashBalance)}
@@ -459,8 +459,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               }}
               className="force-charcoal shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold num-tabular cursor-pointer"
               style={{
-                backgroundColor: "#E9A23B",
-                color: "#26332E",
+                backgroundColor: "#FFC85C",
+                color: "#16115E",
               }}
             >
               Bon {formatRupiah(metrics.outstandingUnpaidTotal)}

@@ -82,14 +82,14 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
               borderLeftWidth: "4px",
-              borderLeftColor: "var(--emerald-deep)",
+              borderLeftColor: "var(--coral)",
             }}
           >
             <div
-              className="force-white w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+              className="force-charcoal w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: "var(--emerald-deep)",
-                color: "#FFFFFF",
+                backgroundColor: "var(--coral)",
+                color: "#16115E",
               }}
             >
               <ArrowUpRight className="w-5 h-5" />
