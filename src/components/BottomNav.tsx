@@ -84,7 +84,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 backgroundColor: "var(--emerald-deep)",
                 color: "#FFFFFF",
                 border: "3px solid var(--bg-canvas)",
-                boxShadow: "0 6px 18px rgba(55, 48, 170, 0.36)",
+                boxShadow: "0 6px 18px rgba(35, 114, 39, 0.36)",
               }}
             >
               <Plus

@@ -4,8 +4,8 @@
   "description": "Aplikasi Pengawasan Biaya & Pengeluaran Bangun Rumah Pontianak",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F6F5FB",
-  "theme_color": "#16115E",
+  "background_color": "#FAF8F1",
+  "theme_color": "#237227",
   "orientation": "portrait",
   "icons": [
     {

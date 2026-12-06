@@ -89,7 +89,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
               className="force-charcoal w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
               style={{
                 backgroundColor: "var(--coral)",
-                color: "#16115E",
+                color: "#18291B",
               }}
             >
               <ArrowUpRight className="w-5 h-5" />

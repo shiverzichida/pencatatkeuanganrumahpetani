@@ -591,7 +591,7 @@ function buildProjectRecapCanvas(
   ctx.font = "900 22px Arial, Helvetica, sans-serif";
   ctx.fillText("LEMBAR REKAPITULASI KEUANGAN & ANGGARAN PROYEK", width / 2, y + 22);
 
-  ctx.fillStyle = "#3730AA";
+  ctx.fillStyle = "#237227";
   ctx.font = "800 16px Arial, Helvetica, sans-serif";
   ctx.fillText("BANGUN RUMAH NAHEL", width / 2, y + 48);
 
@@ -618,43 +618,43 @@ function buildProjectRecapCanvas(
       label: "BIAYA KONSTRUKSI TERPAKAI",
       value: formatRupiah(payload.actualConstructionCost),
       sub: `${payload.utilizationPercent.toFixed(1).replace(".", ",")}% dari RAB (${payload.totalTransactions} transaksi)`,
-      color: "#16115E",
-      bg: "#F6F5FB",
+      color: "#18291B",
+      bg: "#FAF8F1",
     },
     {
       label: "ANGGARAN DISETUJUI (RAB)",
       value: formatRupiah(payload.approvedBudget),
       sub: `Batas pesimis: ${formatRupiah(payload.pessimisticBudget)}`,
-      color: "#16115E",
-      bg: "#F6F5FB",
+      color: "#18291B",
+      bg: "#FAF8F1",
     },
     {
       label: payload.remainingBudget >= 0 ? "SISA ANGGARAN" : "MELEBIHI ANGGARAN",
       value: formatRupiah(Math.abs(payload.remainingBudget)),
       sub: payload.remainingBudget >= 0 ? "Dalam batas anggaran RAB" : "Perlu evaluasi anggaran",
-      color: payload.remainingBudget >= 0 ? "#3730AA" : "#C23514",
-      bg: payload.remainingBudget >= 0 ? "#ECEBFD" : "#FFF0EC",
+      color: payload.remainingBudget >= 0 ? "#237227" : "#B91C1C",
+      bg: payload.remainingBudget >= 0 ? "#EAF4EC" : "#FEF2F2",
     },
     {
       label: "SALDO KAS PROYEK (BCA AUDI)",
       value: formatRupiah(payload.availableCashBalance),
       sub: `Total masuk: ${formatRupiah(payload.totalIncome)}`,
-      color: payload.availableCashBalance >= 0 ? "#3730AA" : "#C23514",
-      bg: "#F6F5FB",
+      color: payload.availableCashBalance >= 0 ? "#237227" : "#B91C1C",
+      bg: "#FAF8F1",
     },
     {
       label: "TAGIHAN BELUM DIBAYAR (BON)",
       value: formatRupiah(payload.outstandingUnpaidTotal),
       sub: payload.unpaidCount > 0 ? `${payload.unpaidCount} tagihan aktif` : "Semua tagihan lunas",
-      color: payload.outstandingUnpaidTotal > 0 ? "#855200" : "#16115E",
-      bg: payload.outstandingUnpaidTotal > 0 ? "#FFF7E0" : "#F6F5FB",
+      color: payload.outstandingUnpaidTotal > 0 ? "#855200" : "#18291B",
+      bg: payload.outstandingUnpaidTotal > 0 ? "#FFF6DF" : "#FAF8F1",
     },
     {
       label: "REALISASI ANGGARAN",
       value: `${payload.utilizationPercent.toFixed(1).replace(".", ",")}%`,
       sub: "Dihitung dinamis dari transaksi tercatat",
-      color: "#3730AA",
-      bg: "#ECEBFD",
+      color: "#237227",
+      bg: "#EAF4EC",
     },
   ];
 
@@ -710,7 +710,7 @@ function buildProjectRecapCanvas(
 
   // Table header
   let colX = padX;
-  ctx.fillStyle = "#ECEBFD";
+  ctx.fillStyle = "#EAF4EC";
   ctx.fillRect(padX, y, contentW, headerH);
   for (const col of columns) {
     const colW = contentW * col.ratio;
@@ -718,7 +718,7 @@ function buildProjectRecapCanvas(
     ctx.lineWidth = 1;
     ctx.strokeRect(colX, y, colW, headerH);
 
-    ctx.fillStyle = "#16115E";
+    ctx.fillStyle = "#18291B";
     ctx.font = "700 10.5px Arial, Helvetica, sans-serif";
     ctx.textAlign = col.align === "left" ? "left" : "center";
     const tx = col.align === "left" ? colX + 10 : colX + colW / 2;
@@ -763,7 +763,7 @@ function buildProjectRecapCanvas(
         ctx.strokeRect(colX, y, colW, rowH);
 
         if (c === 5) {
-          ctx.fillStyle = r.remaining < 0 ? "#C23514" : "#3730AA";
+          ctx.fillStyle = r.remaining < 0 ? "#B91C1C" : "#237227";
           ctx.font = "700 12px Consolas, monospace";
         } else if (c === 4) {
           ctx.fillStyle = "#0f172a";
@@ -813,7 +813,7 @@ function buildProjectRecapCanvas(
   ];
 
   colX = padX;
-  ctx.fillStyle = "#ECEBFD";
+  ctx.fillStyle = "#EAF4EC";
   ctx.fillRect(padX, y, contentW, rowH);
   for (let c = 0; c < columns.length; c++) {
     const col = columns[c];
@@ -823,7 +823,7 @@ function buildProjectRecapCanvas(
     ctx.strokeRect(colX, y, colW, rowH);
 
     ctx.fillStyle =
-      c === 5 && payload.remainingBudget < 0 ? "#C23514" : "#16115E";
+      c === 5 && payload.remainingBudget < 0 ? "#B91C1C" : "#1E6322";
     ctx.font =
       c >= 3 && c <= 5
         ? "900 12.5px Consolas, monospace"

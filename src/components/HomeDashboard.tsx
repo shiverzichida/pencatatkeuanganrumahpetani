@@ -105,15 +105,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
           <span
             className={`shrink-0 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold num-tabular leading-none ${
-              isOverBudget || isNearLimit ? "force-charcoal" : "force-white"
+              isOverBudget
+                ? "force-white"
+                : isNearLimit
+                ? "force-charcoal"
+                : "force-white"
             }`}
             style={{
               backgroundColor: isOverBudget
-                ? "#FF653F"
+                ? "#DC2626"
                 : isNearLimit
-                ? "#FFC85C"
+                ? "#FFAA00"
                 : "var(--hero-pill-bg)",
-              color: isOverBudget || isNearLimit ? "#16115E" : "#FFFFFF",
+              color: isNearLimit ? "#18291B" : "#FFFFFF",
               border:
                 isOverBudget || isNearLimit
                   ? "1px solid transparent"
@@ -140,9 +144,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               style={{
                 width: `${clampedProgress}%`,
                 backgroundColor: isOverBudget
-                  ? "#FF653F"
+                  ? "#FCA5A5"
                   : isNearLimit
-                  ? "#FFC85C"
+                  ? "#FFAA00"
                   : "var(--hero-bar-mint)",
               }}
             />
@@ -181,7 +185,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 remainingBudget >= 0 ? "force-white" : ""
               }`}
               style={{
-                color: remainingBudget >= 0 ? "#FFFFFF" : "#FFC85C",
+                color: remainingBudget >= 0 ? "#FFFFFF" : "#FFD786",
               }}
             >
               {formatRupiah(Math.abs(remainingBudget))}
@@ -197,8 +201,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             }`}
             style={{
               backgroundColor:
-                isOverPessimistic || isOverBudget ? "#FFF0EC" : "#FFC85C",
-              color: isOverPessimistic || isOverBudget ? "#C23514" : "#16115E",
+                isOverPessimistic || isOverBudget ? "#FEF2F2" : "#FFD786",
+              color: isOverPessimistic || isOverBudget ? "#B91C1C" : "#18291B",
             }}
           >
             {isOverPessimistic

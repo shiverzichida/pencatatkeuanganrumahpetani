@@ -33,8 +33,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F5FB" },
-    { media: "(prefers-color-scheme: dark)", color: "#0C0933" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF8F1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D170F" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -51,7 +51,7 @@ export default function RootLayout({
       lang="id"
       className={`${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F6F5FB] text-[#16115E] font-sans">
+      <body className="min-h-full flex flex-col bg-[#FAF8F1] text-[#18291B] font-sans">
         {children}
       </body>
     </html>
