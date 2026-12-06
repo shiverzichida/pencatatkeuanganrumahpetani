@@ -6,9 +6,7 @@ import {
   ArrowUpRight,
   Check,
   ChevronRight,
-  ClipboardList,
   Clock,
-  Download,
   Plus,
   Search,
   Share2,
@@ -425,100 +423,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               {unpaidItems.length > 0
                 ? `${unpaidItems.length} tagihan aktif`
                 : "Semua lunas"}
-            </p>
-          </div>
-        </button>
-
-        {/* Tile 3: Rekap Proyek (Soft Sky Blue) */}
-        <button
-          type="button"
-          onClick={onOpenProjectRecapPrint}
-          className="rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98] cursor-pointer border space-y-2"
-          style={{
-            backgroundColor: "var(--tile-sky-bg)",
-            borderColor: "var(--tile-sky-border)",
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--tile-sky-text)",
-              }}
-            >
-              <Download className="w-4 h-4" />
-            </div>
-            <ChevronRight
-              className="w-4 h-4 shrink-0"
-              style={{ color: "var(--tile-sky-sub)" }}
-            />
-          </div>
-          <div className="min-w-0">
-            <p
-              className="text-xs font-medium leading-snug truncate"
-              style={{ color: "var(--tile-sky-sub)" }}
-            >
-              Rekap Proyek
-            </p>
-            <p
-              className="mt-0.5 text-[14px] font-bold truncate leading-snug"
-              style={{ color: "var(--tile-sky-text)" }}
-            >
-              Unduh PNG &amp; PDF
-            </p>
-            <p
-              className="mt-0.5 text-[11px] font-normal num-tabular truncate"
-              style={{ color: "var(--tile-sky-sub)" }}
-            >
-              {projectExpenses.length} transaksi tercatat
-            </p>
-          </div>
-        </button>
-
-        {/* Tile 4: Rekap Tukang (Soft Rose Coral) */}
-        <button
-          type="button"
-          onClick={onOpenLaborRecap}
-          className="rounded-2xl p-3.5 text-left transition-transform active:scale-[0.98] cursor-pointer border space-y-2"
-          style={{
-            backgroundColor: "var(--tile-rose-bg)",
-            borderColor: "var(--tile-rose-border)",
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--tile-rose-text)",
-              }}
-            >
-              <ClipboardList className="w-4 h-4" />
-            </div>
-            <ChevronRight
-              className="w-4 h-4 shrink-0"
-              style={{ color: "var(--tile-rose-sub)" }}
-            />
-          </div>
-          <div className="min-w-0">
-            <p
-              className="text-xs font-medium leading-snug truncate"
-              style={{ color: "var(--tile-rose-sub)" }}
-            >
-              Rekap Tukang
-            </p>
-            <p
-              className="mt-0.5 text-[14px] font-bold truncate leading-snug"
-              style={{ color: "var(--tile-rose-text)" }}
-            >
-              Kuitansi KJ
-            </p>
-            <p
-              className="mt-0.5 text-[11px] font-normal num-tabular truncate"
-              style={{ color: "var(--tile-rose-sub)" }}
-            >
-              {contractorMetric.weeksRecorded} pekan dibayar
             </p>
           </div>
         </button>
