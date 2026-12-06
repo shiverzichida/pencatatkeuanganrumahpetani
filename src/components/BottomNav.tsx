@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Home, Wallet, HardHat, BarChart3, Plus } from "lucide-react";
+import { Home, ReceiptText, HardHat, BarChart3, Plus } from "lucide-react";
 
 export type AppSection = "home" | "finance" | "project" | "reports";
 
@@ -20,7 +20,7 @@ interface NavItemConfig {
 
 const LEFT_ITEMS: NavItemConfig[] = [
   { id: "home", label: "Home", icon: Home },
-  { id: "finance", label: "Keuangan", icon: Wallet },
+  { id: "finance", label: "Transaksi", icon: ReceiptText },
 ];
 
 const RIGHT_ITEMS: NavItemConfig[] = [

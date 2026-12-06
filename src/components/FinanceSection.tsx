@@ -1,20 +1,47 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   ScanText,
   MessageSquareText,
-  Landmark,
-  Trash2,
+  Search,
+  Calendar,
+  X,
+  ArrowUpRight,
+  ArrowDownLeft,
   Edit3,
+  Trash2,
+  Copy,
+  Printer,
+  ExternalLink,
+  RotateCcw,
+  User,
+  Wallet,
 } from "lucide-react";
-import { ExpenseItem, IncomeItem } from "@/types/expense";
-import { ExpenseList } from "@/components/ExpenseList";
+import {
+  ExpenseItem,
+  INCOME_CATEGORIES,
+  IncomeItem,
+} from "@/types/expense";
+import { ReceiptModal } from "@/components/ReceiptModal";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
-import { formatDateDMonthY, formatRupiah } from "@/lib/utils";
+import {
+  DEFAULT_ACCOUNT,
+  DEFAULT_CREATOR,
+  inferIncomeCategory,
+  isInternalTransferExpense,
+  isInternalTransferIncome,
+} from "@/lib/transactionMeta";
+import {
+  TransactionSortBy,
+  isWithinDateRange,
+  matchesExpenseQuery,
+  matchesIncomeQuery,
+} from "@/lib/transactionSearch";
+import { formatDateDMonthY, formatRupiah, getDateKey } from "@/lib/utils";
 
-export type FinanceSubTab = "transactions" | "cash" | "import";
+export type FinanceSubTab = "expenses" | "incomes";
 
 interface FinanceSectionProps {
   activeSubTab: FinanceSubTab;
@@ -35,7 +62,7 @@ interface FinanceSectionProps {
   onDuplicateExpense?: (item: ExpenseItem) => Promise<void> | void;
   onDeleteExpense: (id: string) => Promise<void>;
   onTogglePaymentStatus: (item: ExpenseItem) => void;
-  onOpenIncomeModal: () => void;
+  onOpenIncomeModal: (editingItem?: IncomeItem | null) => void;
   onDeleteIncome: (id: string) => Promise<void>;
   onOpenReceiptImport: () => void;
   onOpenWhatsAppImport: () => void;
@@ -65,382 +92,1170 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
   onOpenReceiptImport,
   onOpenWhatsAppImport,
 }) => {
-  const sortedIncomes = [...incomes].sort((a, b) => {
-    const tA = new Date(a.date).getTime() || 0;
-    const tB = new Date(b.date).getTime() || 0;
-    if (tA !== tB) return tB - tA;
-    return (b.id || "").localeCompare(a.id || "");
-  });
+  // Shared Top Controls (Search + Date Filter)
+  const [searchTerm, setSearchTerm] = useState(externalSearchTerm || "");
+  const [dateFrom, setDateFrom] = useState(externalDateFrom || "");
+  const [dateTo, setDateTo] = useState(externalDateTo || "");
+  const [showDateFilter, setShowDateFilter] = useState(
+    Boolean(externalDateFrom || externalDateTo)
+  );
 
-  const tabs: { id: FinanceSubTab; label: string }[] = [
-    { id: "transactions", label: "Transaksi" },
-    { id: "cash", label: "Kas & Rekening" },
-    { id: "import", label: "Impor Data" },
-  ];
+  // Per-tab Filters & Sorting
+  const [expenseStatus, setExpenseStatus] = useState<"ALL" | "Lunas" | "Bon">(
+    externalStatusFilter || "ALL"
+  );
+  const [expenseCategory, setExpenseCategory] = useState<string>(
+    externalCategoryFilter || "ALL"
+  );
+  const [expenseSort, setExpenseSort] = useState<TransactionSortBy>("date_desc");
+
+  const [incomeCategory, setIncomeCategory] = useState<string>("ALL");
+  const [incomeStatus, setIncomeStatus] = useState<"ALL" | "Diterima" | "Tertunda">("ALL");
+  const [incomeSort, setIncomeSort] = useState<TransactionSortBy>("date_desc");
+
+  // Receipt previews for expenses
+  const [activeReceiptImage, setActiveReceiptImage] = useState<string | null>(null);
+  const [selectedKuitansiItem, setSelectedKuitansiItem] = useState<ExpenseItem | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!filterTrigger) return;
+    const timer = window.setTimeout(() => {
+      if (externalStatusFilter !== undefined) setExpenseStatus(externalStatusFilter);
+      if (externalSearchTerm !== undefined) setSearchTerm(externalSearchTerm);
+      if (externalCategoryFilter !== undefined) setExpenseCategory(externalCategoryFilter);
+      if (externalDateFrom !== undefined) setDateFrom(externalDateFrom);
+      if (externalDateTo !== undefined) setDateTo(externalDateTo);
+      if (externalDateFrom || externalDateTo) setShowDateFilter(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [
+    externalStatusFilter,
+    externalSearchTerm,
+    externalCategoryFilter,
+    externalDateFrom,
+    externalDateTo,
+    filterTrigger,
+  ]);
+
+  const filteredExpenses = useMemo(() => {
+    const list = expenses.filter((item) => {
+      if (!matchesExpenseQuery(item, searchTerm)) return false;
+      if (!isWithinDateRange(getDateKey(item.date), dateFrom, dateTo)) return false;
+      if (expenseCategory !== "ALL" && item.category !== expenseCategory) return false;
+      if (expenseStatus === "Bon" && item.paymentStatus !== "Bon / Tempo") return false;
+      if (
+        expenseStatus === "Lunas" &&
+        item.paymentStatus === "Bon / Tempo"
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return list.sort((a, b) => {
+      const amtA = Number(a.totalPrice) || 0;
+      const amtB = Number(b.totalPrice) || 0;
+      if (expenseSort === "amount_desc" && amtB !== amtA) return amtB - amtA;
+      if (expenseSort === "amount_asc" && amtA !== amtB) return amtA - amtB;
+
+      const keyA = getDateKey(a.date);
+      const keyB = getDateKey(b.date);
+      if (keyA === "unknown" && keyB !== "unknown") return 1;
+      if (keyB === "unknown" && keyA !== "unknown") return -1;
+      if (keyA !== keyB) {
+        return expenseSort === "date_asc"
+          ? keyA.localeCompare(keyB)
+          : keyB.localeCompare(keyA);
+      }
+      return expenseSort === "date_asc"
+        ? (a.id || "").localeCompare(b.id || "")
+        : (b.id || "").localeCompare(a.id || "");
+    });
+  }, [expenses, searchTerm, dateFrom, dateTo, expenseCategory, expenseStatus, expenseSort]);
+
+  const filteredIncomes = useMemo(() => {
+    const list = incomes.filter((inc) => {
+      if (!matchesIncomeQuery(inc, searchTerm)) return false;
+      if (!isWithinDateRange(getDateKey(inc.date), dateFrom, dateTo)) return false;
+      const cat = inc.category || inferIncomeCategory(inc.description);
+      if (incomeCategory !== "ALL" && cat !== incomeCategory) return false;
+      const status = inc.paymentStatus || "Diterima";
+      if (incomeStatus !== "ALL" && status !== incomeStatus) return false;
+      return true;
+    });
+
+    return list.sort((a, b) => {
+      const amtA = Number(a.amount) || 0;
+      const amtB = Number(b.amount) || 0;
+      if (incomeSort === "amount_desc" && amtB !== amtA) return amtB - amtA;
+      if (incomeSort === "amount_asc" && amtA !== amtB) return amtA - amtB;
+
+      const keyA = getDateKey(a.date);
+      const keyB = getDateKey(b.date);
+      if (keyA === "unknown" && keyB !== "unknown") return 1;
+      if (keyB === "unknown" && keyA !== "unknown") return -1;
+      if (keyA !== keyB) {
+        return incomeSort === "date_asc"
+          ? keyA.localeCompare(keyB)
+          : keyB.localeCompare(keyA);
+      }
+      return incomeSort === "date_asc"
+        ? (a.id || "").localeCompare(b.id || "")
+        : (b.id || "").localeCompare(a.id || "");
+    });
+  }, [incomes, searchTerm, dateFrom, dateTo, incomeCategory, incomeStatus, incomeSort]);
+
+  const filteredExpenseTotal = useMemo(
+    () =>
+      filteredExpenses
+        .filter((e) => !isInternalTransferExpense(e))
+        .reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0),
+    [filteredExpenses]
+  );
+
+  const filteredIncomeTotal = useMemo(
+    () =>
+      filteredIncomes
+        .filter((i) => !isInternalTransferIncome(i))
+        .reduce((sum, item) => sum + (Number(item.amount) || 0), 0),
+    [filteredIncomes]
+  );
+
+  const filteredUnitTotals = useMemo(() => {
+    const acc: Record<string, { unit: string; qty: number }> = {};
+    for (const item of filteredExpenses) {
+      const qty = Number(item.qty) || 0;
+      if (qty <= 0) continue;
+      const key = ((item.unit || "pcs").trim() || "pcs").toLowerCase();
+      if (!acc[key]) acc[key] = { unit: key, qty: 0 };
+      acc[key].qty += qty;
+    }
+    return Object.values(acc).sort((a, b) => b.qty - a.qty);
+  }, [filteredExpenses]);
+
+  const incomeCategoryOptions = useMemo(() => {
+    const set = new Set<string>(INCOME_CATEGORIES);
+    incomes.forEach((inc) => {
+      const cat = inc.category || inferIncomeCategory(inc.description);
+      if (cat) set.add(cat);
+    });
+    return Array.from(set);
+  }, [incomes]);
+
+  const totalTransactionsCount = expenses.length + incomes.length;
+  const hasDateFilter = Boolean(dateFrom || dateTo);
+  const hasExpenseFilter =
+    searchTerm.trim() !== "" ||
+    hasDateFilter ||
+    expenseCategory !== "ALL" ||
+    expenseStatus !== "ALL";
+  const hasIncomeFilter =
+    searchTerm.trim() !== "" ||
+    hasDateFilter ||
+    incomeCategory !== "ALL" ||
+    incomeStatus !== "ALL";
+
+  const formatQty = (value: number) =>
+    new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
 
   return (
     <div className="space-y-4">
-      {/* Sub-section Switcher */}
-      <div
-        className="dash-card p-1 rounded-2xl grid grid-cols-3 gap-1"
-        role="tablist"
-        aria-label="Submenu Keuangan"
-      >
-        {tabs.map((tab) => {
-          const isActive = activeSubTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onChangeSubTab(tab.id)}
-              className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                isActive ? "force-white" : ""
-              }`}
-              style={{
-                backgroundColor: isActive ? "var(--emerald-deep)" : "transparent",
-                color: isActive ? "#FFFFFF" : "var(--text-secondary)",
-              }}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* 1. Page Title */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2
+            className="text-lg font-bold tracking-[-0.015em] leading-snug"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Transaksi
+          </h2>
+          <p
+            className="text-xs font-normal num-tabular"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {totalTransactionsCount} catatan ({expenses.length} keluar • {incomes.length}{" "}
+            masuk)
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenReceiptImport}
+            title="Upload & Scan Nota (OCR)"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold cursor-pointer border"
+            style={{
+              backgroundColor: "var(--amber-soft)",
+              borderColor: "var(--amber-border)",
+              color: "var(--amber-text)",
+            }}
+          >
+            <ScanText className="w-3.5 h-3.5" />
+            <span>Nota</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenWhatsAppImport}
+            title="Impor dari Chat WhatsApp"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold cursor-pointer border"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-strong)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <MessageSquareText
+              className="w-3.5 h-3.5"
+              style={{ color: "var(--emerald-deep)" }}
+            />
+            <span>WA</span>
+          </button>
+        </div>
       </div>
 
-      {/* 1. Transaksi (includes Upload Nota -> Finance > Transactions) */}
-      {activeSubTab === "transactions" && (
-        <div className="space-y-3.5">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <h2
-                className="text-base font-bold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Transaksi Pengeluaran
-              </h2>
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                {expenses.length} transaksi • Total{" "}
-                <span className="font-semibold num-tabular">
-                  {formatRupiah(metrics.actualConstructionCost)}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onOpenReceiptImport}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer border"
-                style={{
-                  backgroundColor: "var(--amber-soft)",
-                  borderColor: "var(--amber-border)",
-                  color: "var(--amber-text)",
-                }}
-              >
-                <ScanText className="w-3.5 h-3.5" />
-                Upload Nota
-              </button>
-              <button
-                type="button"
-                onClick={onAddExpense}
-                className="force-white inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: "var(--mint)",
-                  color: "#ffffff",
-                }}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Tambah
-              </button>
-            </div>
-          </div>
-
-          <ExpenseList
-            expenses={expenses}
-            onDeleteExpense={onDeleteExpense}
-            onEditExpense={onEditExpense}
-            onDuplicateExpense={onDuplicateExpense}
-            onTogglePaymentStatus={onTogglePaymentStatus}
-            isLoading={isLoading}
-            categories={categories}
-            externalStatusFilter={externalStatusFilter}
-            externalSearchTerm={externalSearchTerm}
-            externalCategoryFilter={externalCategoryFilter}
-            externalDateFrom={externalDateFrom}
-            externalDateTo={externalDateTo}
-            filterTrigger={filterTrigger}
-          />
-        </div>
-      )}
-
-      {/* 2. Kas & Rekening (BCA Audi Income & Bank Balance) */}
-      {activeSubTab === "cash" && (
-        <div className="space-y-4">
-          <section className="dash-hero-emerald rounded-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p
-                  className="text-xs font-medium"
-                  style={{ color: "var(--hero-subtext)" }}
-                >
-                  Saldo Tersedia • BCA Audi
-                </p>
-                <h2
-                  className={`mt-1 text-2xl sm:text-3xl font-bold tracking-[-0.02em] num-tabular leading-tight ${
-                    metrics.availableCashBalance >= 0 ? "force-white" : ""
-                  }`}
-                  style={{
-                    color:
-                      metrics.availableCashBalance >= 0 ? "#FFFFFF" : "#FECACA",
-                  }}
-                >
-                  {formatRupiah(metrics.availableCashBalance)}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={onOpenIncomeModal}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
-                style={{
-                  backgroundColor: "#FFFFFF",
-                  color: "#087F5B",
-                }}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Uang Masuk
-              </button>
-            </div>
-
-            <div
-              className="pt-3.5 grid grid-cols-2 gap-3 border-t"
-              style={{ borderColor: "var(--hero-divider)" }}
+      {/* 2. Total Transaction Summary Card */}
+      <section
+        aria-label="Ringkasan Total Transaksi"
+        className="dash-hero-emerald rounded-2xl p-4 space-y-3.5"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p
+              className="text-xs font-normal"
+              style={{ color: "var(--hero-subtext)" }}
             >
-              <div>
-                <p className="text-xs font-normal" style={{ color: "var(--hero-subtext)" }}>
-                  Total Uang Masuk ({incomes.length}x)
-                </p>
-                <p
-                  className="force-white mt-0.5 text-sm font-semibold num-tabular"
-                  style={{ color: "#FFFFFF" }}
-                >
-                  {formatRupiah(metrics.totalIncome)}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-normal" style={{ color: "var(--hero-subtext)" }}>
-                  Total Pengeluaran
-                </p>
-                <p
-                  className="force-white mt-0.5 text-sm font-semibold num-tabular"
-                  style={{ color: "#FFFFFF" }}
-                >
-                  {formatRupiah(metrics.actualConstructionCost)}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <h3
-                className="text-sm font-semibold"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Riwayat Dana Masuk (BCA Audi)
-              </h3>
-              <button
-                type="button"
-                onClick={onOpenIncomeModal}
-                className="text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                style={{ color: "var(--mint-text)" }}
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                Kelola
-              </button>
-            </div>
-
-            <div className="dash-card rounded-2xl overflow-hidden">
-              {sortedIncomes.length === 0 ? (
-                <div className="p-5 text-center space-y-2">
-                  <div
-                    className="w-10 h-10 rounded-xl mx-auto flex items-center justify-center"
-                    style={{
-                      backgroundColor: "var(--mint-soft)",
-                      color: "var(--mint-text)",
-                    }}
-                  >
-                    <Landmark className="w-5 h-5" />
-                  </div>
-                  <p
-                    className="text-sm font-medium"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    Belum ada catatan uang masuk
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onOpenIncomeModal}
-                    className="rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: "var(--mint-soft)",
-                      color: "var(--mint-text)",
-                    }}
-                  >
-                    + Tambah Uang Masuk BCA Audi
-                  </button>
-                </div>
-              ) : (
-                <ul
-                  className="divide-y"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  {sortedIncomes.map((inc) => (
-                    <li
-                      key={inc.id}
-                      className="px-4 py-3 flex items-center justify-between gap-3"
-                      style={{ borderColor: "var(--border-subtle)" }}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className="text-xs sm:text-sm font-semibold truncate"
-                          style={{ color: "var(--text-primary)" }}
-                        >
-                          {inc.description || "Dana Masuk"}
-                        </p>
-                        <p
-                          className="mt-0.5 text-[11px] truncate"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {inc.account || "BCA Audi"} • {formatDateDMonthY(inc.date)}
-                          {inc.notes ? ` • ${inc.notes}` : ""}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className="text-xs sm:text-sm font-semibold num-tabular"
-                          style={{ color: "var(--mint-text)" }}
-                        >
-                          +{formatRupiah(Number(inc.amount) || 0)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm("Hapus catatan uang masuk ini?")) {
-                              onDeleteIncome(inc.id);
-                            }
-                          }}
-                          aria-label="Hapus catatan uang masuk"
-                          className="p-1.5 rounded-lg cursor-pointer"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* 3. Impor Data (WhatsApp Import + Receipt OCR) */}
-      {activeSubTab === "import" && (
-        <div className="space-y-3">
-          <div>
-            <h2
-              className="text-base font-bold"
-              style={{ color: "var(--text-primary)" }}
+              Saldo Kas Proyek (Masuk − Keluar)
+            </p>
+            <p
+              className={`mt-0.5 text-2xl font-bold tracking-[-0.02em] num-tabular leading-tight ${
+                metrics.availableCashBalance >= 0 ? "force-white" : ""
+              }`}
+              style={{
+                color:
+                  metrics.availableCashBalance >= 0 ? "#FFFFFF" : "#FECACA",
+              }}
             >
-              Impor Data Transaksi
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
-              Masukkan beberapa pengeluaran sekaligus dari chat WhatsApp atau foto nota.
+              {formatRupiah(metrics.availableCashBalance)}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="dash-card rounded-2xl p-4 flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{
-                    backgroundColor: "var(--mint-soft)",
-                    color: "var(--mint-text)",
-                  }}
-                >
-                  <MessageSquareText className="w-5 h-5" />
-                </div>
+          {metrics.outstandingUnpaidTotal > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeSubTab("expenses");
+                setExpenseStatus(expenseStatus === "Bon" ? "ALL" : "Bon");
+              }}
+              className="force-charcoal shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold num-tabular cursor-pointer"
+              style={{
+                backgroundColor: "#E9A23B",
+                color: "#26332E",
+              }}
+            >
+              Bon {formatRupiah(metrics.outstandingUnpaidTotal)}
+            </button>
+          )}
+        </div>
+
+        <div
+          className="pt-3 border-t grid grid-cols-2 gap-3"
+          style={{ borderColor: "var(--hero-divider)" }}
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-normal" style={{ color: "var(--hero-subtext)" }}>
+              Total Pengeluaran
+            </p>
+            <p
+              className="force-white mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate"
+              style={{ color: "#FFFFFF" }}
+            >
+              {formatRupiah(metrics.actualConstructionCost)}
+            </p>
+          </div>
+          <div className="min-w-0 text-right">
+            <p className="text-xs font-normal" style={{ color: "var(--hero-subtext)" }}>
+              Total Pemasukan
+            </p>
+            <p
+              className="force-white mt-0.5 text-sm sm:text-base font-semibold num-tabular truncate"
+              style={{ color: "#FFFFFF" }}
+            >
+              +{formatRupiah(metrics.totalIncome)}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Top Search Bar & Date Filter */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: "var(--emerald-deep)" }}
+            />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Cari uraian, kategori, toko, akun, pencatat..."
+              aria-label="Cari transaksi"
+              className="w-full rounded-xl pl-9 pr-8 py-2.5 text-xs sm:text-sm glass-input focus:outline-none"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Hapus kata kunci"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg cursor-pointer"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDateFilter((prev) => !prev)}
+            aria-expanded={showDateFilter}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold cursor-pointer border"
+            style={{
+              backgroundColor:
+                hasDateFilter || showDateFilter
+                  ? "var(--bg-sage)"
+                  : "var(--bg-surface)",
+              borderColor:
+                hasDateFilter || showDateFilter
+                  ? "var(--emerald-deep)"
+                  : "var(--border-strong)",
+              color:
+                hasDateFilter || showDateFilter
+                  ? "var(--emerald-text)"
+                  : "var(--text-primary)",
+            }}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Tanggal</span>
+          </button>
+        </div>
+
+        {showDateFilter && (
+          <div className="dash-card rounded-2xl p-3 flex flex-wrap items-end gap-2">
+            <div className="flex-1 min-w-[130px]">
+              <label
+                htmlFor="tx-date-from"
+                className="block text-[11px] font-medium mb-1"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Dari Tanggal
+              </label>
+              <input
+                id="tx-date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="w-full text-xs px-2.5 py-2 glass-input rounded-xl focus:outline-none"
+              />
+            </div>
+            <div className="flex-1 min-w-[130px]">
+              <label
+                htmlFor="tx-date-to"
+                className="block text-[11px] font-medium mb-1"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Sampai Tanggal
+              </label>
+              <input
+                id="tx-date-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full text-xs px-2.5 py-2 glass-input rounded-xl focus:outline-none"
+              />
+            </div>
+            {hasDateFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFrom("");
+                  setDateTo("");
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-xl cursor-pointer"
+                style={{ color: "var(--amber-text)" }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 4. Two Primary Tabs: Pengeluaran & Pemasukan */}
+      <div
+        className="dash-card p-1.5 rounded-2xl grid grid-cols-2 gap-1.5"
+        role="tablist"
+        aria-label="Jenis Transaksi"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === "expenses"}
+          onClick={() => onChangeSubTab("expenses")}
+          className={`py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            activeSubTab === "expenses" ? "force-white" : ""
+          }`}
+          style={{
+            backgroundColor:
+              activeSubTab === "expenses" ? "var(--emerald-deep)" : "transparent",
+            color:
+              activeSubTab === "expenses" ? "#FFFFFF" : "var(--text-secondary)",
+          }}
+        >
+          <ArrowUpRight className="w-4 h-4 shrink-0" />
+          <span>Pengeluaran</span>
+          <span
+            className="text-[11px] px-1.5 py-0.5 rounded-full num-tabular"
+            style={{
+              backgroundColor:
+                activeSubTab === "expenses"
+                  ? "rgba(255,255,255,0.2)"
+                  : "var(--bg-sage)",
+              color:
+                activeSubTab === "expenses" ? "#FFFFFF" : "var(--emerald-text)",
+            }}
+          >
+            {expenses.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === "incomes"}
+          onClick={() => onChangeSubTab("incomes")}
+          className={`py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            activeSubTab === "incomes" ? "force-white" : ""
+          }`}
+          style={{
+            backgroundColor:
+              activeSubTab === "incomes" ? "var(--emerald-deep)" : "transparent",
+            color:
+              activeSubTab === "incomes" ? "#FFFFFF" : "var(--text-secondary)",
+          }}
+        >
+          <ArrowDownLeft className="w-4 h-4 shrink-0" />
+          <span>Pemasukan</span>
+          <span
+            className="text-[11px] px-1.5 py-0.5 rounded-full num-tabular"
+            style={{
+              backgroundColor:
+                activeSubTab === "incomes"
+                  ? "rgba(255,255,255,0.2)"
+                  : "var(--bg-sage)",
+              color:
+                activeSubTab === "incomes" ? "#FFFFFF" : "var(--emerald-text)",
+            }}
+          >
+            {incomes.length}
+          </span>
+        </button>
+      </div>
+
+      {/* =====================================================================
+          TAB A: PENGELUARAN
+         ===================================================================== */}
+      {activeSubTab === "expenses" && (
+        <div className="space-y-3">
+          {/* Action + Filters Bar */}
+          <div className="dash-card rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
                 <h3
                   className="text-sm font-semibold"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  Impor Chat WhatsApp
+                  Daftar Pengeluaran
                 </h3>
                 <p
-                  className="text-xs font-normal leading-relaxed"
-                  style={{ color: "var(--text-secondary)" }}
+                  className="text-xs font-normal num-tabular"
+                  style={{ color: "var(--text-muted)" }}
                 >
-                  Tempel catatan belanja dari grup atau chat WhatsApp untuk otomatis
-                  dikonversi menjadi daftar transaksi.
+                  {filteredExpenses.length} transaksi •{" "}
+                  <span
+                    className="font-semibold"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    {formatRupiah(filteredExpenseTotal)}
+                  </span>
                 </p>
               </div>
+
               <button
                 type="button"
-                onClick={onOpenWhatsAppImport}
-                className="force-white w-full rounded-xl py-2.5 px-4 text-xs font-semibold cursor-pointer"
+                onClick={onAddExpense}
+                className="force-white shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                 style={{
-                  backgroundColor: "var(--mint)",
-                  color: "#ffffff",
+                  backgroundColor: "var(--emerald-deep)",
+                  color: "#FFFFFF",
                 }}
               >
-                Buka Impor Chat WA
+                <Plus className="w-3.5 h-3.5" />
+                Catat Pengeluaran
               </button>
             </div>
 
-            <div className="dash-card rounded-2xl p-4 flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{
-                    backgroundColor: "var(--orange-soft)",
-                    color: "var(--orange-text)",
-                  }}
-                >
-                  <ScanText className="w-5 h-5" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <select
+                value={expenseCategory}
+                onChange={(e) => setExpenseCategory(e.target.value)}
+                aria-label="Filter kategori pengeluaran"
+                className="col-span-2 sm:col-span-1 text-xs rounded-xl px-2.5 py-2 glass-input focus:outline-none"
+              >
+                <option value="ALL">Semua Kategori</option>
+                {categories
+                  .slice()
+                  .sort((a, b) => a.localeCompare(b, "id-ID"))
+                  .map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+              </select>
+
+              <select
+                value={expenseStatus}
+                onChange={(e) =>
+                  setExpenseStatus(e.target.value as "ALL" | "Lunas" | "Bon")
+                }
+                aria-label="Filter status pengeluaran"
+                className="text-xs rounded-xl px-2.5 py-2 glass-input focus:outline-none"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="Lunas">Lunas</option>
+                <option value="Bon">Bon / Tempo</option>
+              </select>
+
+              <select
+                value={expenseSort}
+                onChange={(e) => setExpenseSort(e.target.value as TransactionSortBy)}
+                aria-label="Urutkan pengeluaran"
+                className="text-xs rounded-xl px-2.5 py-2 glass-input focus:outline-none"
+              >
+                <option value="date_desc">Tanggal Terbaru</option>
+                <option value="date_asc">Tanggal Terlama</option>
+                <option value="amount_desc">Nominal Terbesar</option>
+                <option value="amount_asc">Nominal Terkecil</option>
+              </select>
+            </div>
+
+            {hasExpenseFilter && filteredUnitTotals.length > 0 && (
+              <div
+                className="pt-2 border-t flex items-center justify-between gap-2 flex-wrap text-xs"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span style={{ color: "var(--text-muted)" }}>Akumulasi Qty:</span>
+                  {filteredUnitTotals.slice(0, 4).map((u) => (
+                    <span
+                      key={u.unit}
+                      className="px-2 py-0.5 rounded-full text-[11px] font-medium num-tabular"
+                      style={{
+                        backgroundColor: "var(--bg-sage)",
+                        color: "var(--emerald-text)",
+                      }}
+                    >
+                      {formatQty(u.qty)} {u.unit}
+                    </span>
+                  ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setDateFrom("");
+                    setDateTo("");
+                    setExpenseCategory("ALL");
+                    setExpenseStatus("ALL");
+                  }}
+                  className="text-xs font-semibold cursor-pointer"
+                  style={{ color: "var(--amber-text)" }}
+                >
+                  Reset Filter
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Expense Transaction List */}
+          <div className="dash-card rounded-2xl overflow-hidden">
+            {filteredExpenses.length === 0 ? (
+              <div className="p-6 text-center space-y-2">
+                <p
+                  className="text-sm font-semibold"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  {expenses.length === 0
+                    ? "Belum ada pengeluaran tercatat"
+                    : "Tidak ada pengeluaran yang cocok"}
+                </p>
+                <p className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>
+                  {expenses.length === 0
+                    ? "Mulai catat pembelian material, upah tukang, konsumsi, atau biaya proyek lainnya."
+                    : "Ubah kata kunci pencarian atau filter untuk melihat transaksi lainnya."}
+                </p>
+              </div>
+            ) : (
+              <ul
+                className="divide-y"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                {filteredExpenses.map((exp) => {
+                  const isBon = exp.paymentStatus === "Bon / Tempo";
+                  const isTransfer = isInternalTransferExpense(exp);
+                  return (
+                    <li
+                      key={exp.id}
+                      className="p-3.5 sm:p-4 space-y-2"
+                      style={{ borderColor: "var(--border-subtle)" }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className="text-[11px] font-medium px-2 py-0.5 rounded-full truncate max-w-[200px]"
+                              style={{
+                                backgroundColor: "var(--bg-sage)",
+                                color: "var(--emerald-text)",
+                              }}
+                            >
+                              {exp.category || "Tanpa Kategori"}
+                            </span>
+                            <span
+                              className="text-xs font-normal num-tabular"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {formatDateDMonthY(exp.date)}
+                            </span>
+                            {isTransfer && (
+                              <span
+                                className="text-[10px] font-medium px-2 py-0.5 rounded-full"
+                                style={{
+                                  backgroundColor: "var(--bg-subtle)",
+                                  color: "var(--text-secondary)",
+                                }}
+                              >
+                                Transfer Internal
+                              </span>
+                            )}
+                          </div>
+
+                          <p
+                            className="text-sm font-semibold leading-snug break-words"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            {exp.itemName || "Pengeluaran"}
+                          </p>
+
+                          <p
+                            className="text-xs font-normal num-tabular"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            {exp.qty} {exp.unit || "pcs"} ×{" "}
+                            {formatRupiah(Number(exp.unitPrice) || 0)}
+                            {exp.vendor ? ` • ${exp.vendor}` : ""}
+                          </p>
+
+                          {exp.notes && (
+                            <p
+                              className="text-xs font-normal italic"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {exp.notes}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="shrink-0 text-right space-y-1">
+                          <p
+                            className="text-sm font-semibold num-tabular"
+                            style={{
+                              color: isBon
+                                ? "var(--amber-text)"
+                                : "var(--text-primary)",
+                            }}
+                          >
+                            {formatRupiah(Number(exp.totalPrice) || 0)}
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={() => onTogglePaymentStatus(exp)}
+                            title="Klik untuk ubah status Lunas / Bon"
+                            className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer"
+                            style={{
+                              backgroundColor: isBon
+                                ? "var(--amber-soft)"
+                                : "var(--emerald-soft)",
+                              color: isBon
+                                ? "var(--amber-text)"
+                                : "var(--emerald-text)",
+                              border: isBon
+                                ? "1px solid var(--amber-border)"
+                                : "1px solid transparent",
+                            }}
+                          >
+                            {isBon ? "Bon / Tempo" : "Lunas"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Account, Creator & Row Actions */}
+                      <div
+                        className="pt-2 border-t flex items-center justify-between gap-2 flex-wrap"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
+                        <div
+                          className="flex items-center gap-3 text-[11px] font-normal flex-wrap"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <Wallet className="w-3 h-3" />
+                            {exp.account || DEFAULT_ACCOUNT}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <User className="w-3 h-3" />
+                            {exp.createdBy || DEFAULT_CREATOR}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {exp.receiptUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveReceiptImage(exp.receiptUrl!)}
+                              aria-label={`Lihat foto nota ${exp.itemName}`}
+                              title="Lihat Foto Nota"
+                              className="p-1.5 rounded-lg cursor-pointer"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedKuitansiItem(exp)}
+                            aria-label={`Cetak kuitansi ${exp.itemName}`}
+                            title="Cetak / Download Kuitansi"
+                            className="p-1.5 rounded-lg cursor-pointer"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
+                          {onDuplicateExpense && (
+                            <button
+                              type="button"
+                              onClick={() => onDuplicateExpense(exp)}
+                              disabled={isLoading}
+                              aria-label={`Duplikat transaksi ${exp.itemName}`}
+                              title="Duplikat Transaksi"
+                              className="p-1.5 rounded-lg cursor-pointer disabled:opacity-50"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onEditExpense(exp)}
+                            aria-label={`Edit transaksi ${exp.itemName}`}
+                            title="Edit Transaksi"
+                            className="p-1.5 rounded-lg cursor-pointer"
+                            style={{ color: "var(--emerald-deep)" }}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Hapus pengeluaran "${exp.itemName}" (${formatRupiah(
+                                    Number(exp.totalPrice) || 0
+                                  )})?`
+                                )
+                              ) {
+                                onDeleteExpense(exp.id);
+                              }
+                            }}
+                            disabled={isLoading}
+                            aria-label={`Hapus transaksi ${exp.itemName}`}
+                            title="Hapus Transaksi"
+                            className="p-1.5 rounded-lg cursor-pointer disabled:opacity-50"
+                            style={{ color: "var(--danger-text)" }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          TAB B: PEMASUKAN
+         ===================================================================== */}
+      {activeSubTab === "incomes" && (
+        <div className="space-y-3">
+          {/* Action + Filters Bar */}
+          <div className="dash-card rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
                 <h3
                   className="text-sm font-semibold"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  Upload &amp; Scan Nota (OCR)
+                  Daftar Pemasukan
                 </h3>
                 <p
-                  className="text-xs font-normal leading-relaxed"
-                  style={{ color: "var(--text-secondary)" }}
+                  className="text-xs font-normal num-tabular"
+                  style={{ color: "var(--text-muted)" }}
                 >
-                  Ambil atau unggah foto struk toko bangunan untuk membaca item,
-                  tanggal, dan total belanja secara otomatis.
+                  {filteredIncomes.length} catatan •{" "}
+                  <span
+                    className="font-semibold"
+                    style={{ color: "var(--emerald-deep)" }}
+                  >
+                    +{formatRupiah(filteredIncomeTotal)}
+                  </span>
                 </p>
               </div>
+
               <button
                 type="button"
-                onClick={onOpenReceiptImport}
-                className="w-full rounded-xl py-2.5 px-4 text-xs font-semibold cursor-pointer"
+                onClick={() => onOpenIncomeModal(null)}
+                className="force-white shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                 style={{
-                  backgroundColor: "var(--orange-soft)",
-                  color: "var(--orange-text)",
+                  backgroundColor: "var(--emerald-deep)",
+                  color: "#FFFFFF",
                 }}
               >
-                Upload Foto Nota
+                <Plus className="w-3.5 h-3.5" />
+                Catat Pemasukan
               </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <select
+                value={incomeCategory}
+                onChange={(e) => setIncomeCategory(e.target.value)}
+                aria-label="Filter kategori pemasukan"
+                className="col-span-2 sm:col-span-1 text-xs rounded-xl px-2.5 py-2 glass-input focus:outline-none"
+              >
+                <option value="ALL">Semua Kategori</option>
+                {incomeCategoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={incomeStatus}
+                onChange={(e) =>
+                  setIncomeStatus(
+                    e.target.value as "ALL" | "Diterima" | "Tertunda"
+                  )
+                }
+                aria-label="Filter status pemasukan"
+                className="text-xs rounded-xl px-2.5 py-2 glass-input focus:outline-none"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="Diterima">Diterima</option>
+                <option value="Tertunda">Tertunda</option>
+              </select>
+
+              <select
+                value={incomeSort}
+                onChange={(e) => setIncomeSort(e.target.value as TransactionSortBy)}
+                aria-label="Urutkan pemasukan"
+                className="text-xs rounded-xl px-2.5 py-2 glass-input focus:outline-none"
+              >
+                <option value="date_desc">Tanggal Terbaru</option>
+                <option value="date_asc">Tanggal Terlama</option>
+                <option value="amount_desc">Nominal Terbesar</option>
+                <option value="amount_asc">Nominal Terkecil</option>
+              </select>
+            </div>
+
+            {hasIncomeFilter && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setDateFrom("");
+                    setDateTo("");
+                    setIncomeCategory("ALL");
+                    setIncomeStatus("ALL");
+                  }}
+                  className="text-xs font-semibold cursor-pointer"
+                  style={{ color: "var(--amber-text)" }}
+                >
+                  Reset Filter
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Income Transaction List */}
+          <div className="dash-card rounded-2xl overflow-hidden">
+            {filteredIncomes.length === 0 ? (
+              <div className="p-6 text-center space-y-2.5">
+                <p
+                  className="text-sm font-semibold"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  {incomes.length === 0
+                    ? "Belum ada pemasukan tercatat"
+                    : "Tidak ada pemasukan yang cocok"}
+                </p>
+                <p className="text-xs font-normal" style={{ color: "var(--text-muted)" }}>
+                  {incomes.length === 0
+                    ? "Catat dana dari suami, dana dari istri, modal tambahan, atau pengembalian dana."
+                    : "Ubah kata kunci pencarian atau filter untuk melihat catatan pemasukan lainnya."}
+                </p>
+                {incomes.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenIncomeModal(null)}
+                    className="force-white inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--emerald-deep)",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Catat Pemasukan Pertama
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ul
+                className="divide-y"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                {filteredIncomes.map((inc) => {
+                  const categoryLabel =
+                    inc.category || inferIncomeCategory(inc.description);
+                  const statusLabel = inc.paymentStatus || "Diterima";
+                  const isPending = statusLabel === "Tertunda";
+                  const isTransfer = isInternalTransferIncome(inc);
+
+                  return (
+                    <li
+                      key={inc.id}
+                      className="p-3.5 sm:p-4 space-y-2"
+                      style={{ borderColor: "var(--border-subtle)" }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                              style={{
+                                backgroundColor: "var(--bg-sage)",
+                                color: "var(--emerald-text)",
+                              }}
+                            >
+                              {categoryLabel}
+                            </span>
+                            <span
+                              className="text-xs font-normal num-tabular"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {formatDateDMonthY(inc.date)}
+                            </span>
+                            {isTransfer && (
+                              <span
+                                className="text-[10px] font-medium px-2 py-0.5 rounded-full"
+                                style={{
+                                  backgroundColor: "var(--bg-subtle)",
+                                  color: "var(--text-secondary)",
+                                }}
+                              >
+                                Transfer Internal
+                              </span>
+                            )}
+                          </div>
+
+                          <p
+                            className="text-sm font-semibold leading-snug break-words"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            {inc.description || "Dana Masuk"}
+                          </p>
+
+                          {inc.notes && (
+                            <p
+                              className="text-xs font-normal italic"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {inc.notes}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="shrink-0 text-right space-y-1">
+                          <p
+                            className="text-sm font-semibold num-tabular"
+                            style={{ color: "var(--emerald-deep)" }}
+                          >
+                            +{formatRupiah(Number(inc.amount) || 0)}
+                          </p>
+
+                          <span
+                            className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                            style={{
+                              backgroundColor: isPending
+                                ? "var(--amber-soft)"
+                                : "var(--emerald-soft)",
+                              color: isPending
+                                ? "var(--amber-text)"
+                                : "var(--emerald-text)",
+                              border: isPending
+                                ? "1px solid var(--amber-border)"
+                                : "1px solid transparent",
+                            }}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Account, Creator & Row Actions */}
+                      <div
+                        className="pt-2 border-t flex items-center justify-between gap-2 flex-wrap"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
+                        <div
+                          className="flex items-center gap-3 text-[11px] font-normal flex-wrap"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <Wallet className="w-3 h-3" />
+                            {inc.account || DEFAULT_ACCOUNT}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <User className="w-3 h-3" />
+                            {inc.createdBy || DEFAULT_CREATOR}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenIncomeModal(inc)}
+                            aria-label={`Edit pemasukan ${inc.description}`}
+                            title="Edit Pemasukan"
+                            className="p-1.5 rounded-lg cursor-pointer"
+                            style={{ color: "var(--emerald-deep)" }}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Hapus catatan pemasukan "${inc.description}" (${formatRupiah(
+                                    Number(inc.amount) || 0
+                                  )})?`
+                                )
+                              ) {
+                                onDeleteIncome(inc.id);
+                              }
+                            }}
+                            disabled={isLoading}
+                            aria-label={`Hapus pemasukan ${inc.description}`}
+                            title="Hapus Pemasukan"
+                            className="p-1.5 rounded-lg cursor-pointer disabled:opacity-50"
+                            style={{ color: "var(--danger-text)" }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Receipt Image Preview Modal */}
+      {activeReceiptImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau Foto Nota"
+          onClick={() => setActiveReceiptImage(null)}
+        >
+          <div
+            className="dash-card rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="px-4 py-3 border-b flex items-center justify-between"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <span
+                className="text-sm font-semibold"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Bukti Nota / Kwitansi
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveReceiptImage(null)}
+                aria-label="Tutup pratinjau nota"
+                className="p-1.5 rounded-lg cursor-pointer"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 max-h-[75dvh] overflow-y-auto bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activeReceiptImage}
+                alt="Bukti Nota Transaksi"
+                className="w-full h-auto rounded-lg"
+              />
             </div>
           </div>
         </div>
+      )}
+
+      {/* Kuitansi Print / PNG Modal */}
+      {selectedKuitansiItem && (
+        <ReceiptModal
+          key={selectedKuitansiItem.id}
+          item={selectedKuitansiItem}
+          onClose={() => setSelectedKuitansiItem(null)}
+        />
       )}
     </div>
   );

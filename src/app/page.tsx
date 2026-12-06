@@ -39,6 +39,12 @@ import {
 import { WhatsAppDraftTransaction } from "@/lib/whatsappParser";
 import { getDateKey, getTodayDateInput } from "@/lib/utils";
 import { computeProjectMetrics, CONTRACTOR_CATEGORY } from "@/lib/projectMetrics";
+import {
+  normalizeExpenseFromSheet,
+  normalizeIncomeFromSheet,
+  serializeExpenseForSheet,
+  serializeIncomeForSheet,
+} from "@/lib/transactionMeta";
 import { Home, Settings, CheckCircle2, Bell, Clock, X } from "lucide-react";
 
 export const DEFAULT_SCRIPT_URL =
@@ -58,6 +64,7 @@ export default function HomePage() {
   const [isLaborRecapOpen, setIsLaborRecapOpen] = useState<boolean>(false);
   const [incomes, setIncomes] = useState<IncomeItem[]>([]);
   const [isIncomeOpen, setIsIncomeOpen] = useState<boolean>(false);
+  const [editingIncome, setEditingIncome] = useState<IncomeItem | null>(null);
   const [isBudgetBreakdownOpen, setIsBudgetBreakdownOpen] = useState<boolean>(false);
   const [recapReceiptItem, setRecapReceiptItem] = useState<ExpenseItem | null>(null);
   const [prefillData, setPrefillData] = useState<ExpenseFormPrefill | null>(null);
@@ -81,7 +88,7 @@ export default function HomePage() {
 
   // Unified Navigation State
   const [activeSection, setActiveSection] = useState<AppSection>("home");
-  const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>("transactions");
+  const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>("expenses");
   const [projectSubTab, setProjectSubTab] = useState<ProjectSubTab>("work-summary");
   const [transactionStatusFilter, setTransactionStatusFilter] = useState<
     "ALL" | "Lunas" | "Bon"
@@ -130,20 +137,16 @@ export default function HomePage() {
       const res = await fetch(url);
       const json = await res.json();
       if (json.status === "success" && Array.isArray(json.incomes)) {
-        setIncomes(json.incomes);
-        localStorage.setItem("local_incomes", JSON.stringify(json.incomes));
+        const normalizedIncomes: IncomeItem[] = json.incomes.map((inc: IncomeItem) =>
+          normalizeIncomeFromSheet(inc)
+        );
+        setIncomes(normalizedIncomes);
+        localStorage.setItem("local_incomes", JSON.stringify(normalizedIncomes));
       }
       if (json.status === "success" && Array.isArray(json.data) && json.data.length > 0) {
-        const normalizedExpenses: ExpenseItem[] = json.data.map((item: ExpenseItem) => {
-          const notesStr = item.notes || "";
-          const hasBonTag = /\[bon\]/i.test(notesStr);
-          const cleanNotes = notesStr.replace(/\[bon\]\s*/gi, "").trim();
-          return {
-            ...item,
-            notes: cleanNotes,
-            paymentStatus: hasBonTag ? "Bon / Tempo" : item.paymentStatus || "Lunas",
-          };
-        });
+        const normalizedExpenses: ExpenseItem[] = json.data.map((item: ExpenseItem) =>
+          normalizeExpenseFromSheet(item)
+        );
 
         setExpenses(normalizedExpenses);
         localStorage.setItem("local_expenses", JSON.stringify(normalizedExpenses));
@@ -550,13 +553,7 @@ export default function HomePage() {
     if (!scriptUrl) return;
     setIsLoading(true);
     try {
-      const cloudPayload = {
-        ...expense,
-        notes:
-          expense.paymentStatus === "Bon / Tempo"
-            ? `[BON] ${expense.notes || ""}`.trim()
-            : (expense.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
-      };
+      const cloudPayload = serializeExpenseForSheet(expense);
       await fetch(scriptUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -630,13 +627,7 @@ export default function HomePage() {
       setIsLoading(true);
       try {
         for (const exp of created) {
-          const cloudPayload = {
-            ...exp,
-            notes:
-              exp.paymentStatus === "Bon / Tempo"
-                ? `[BON] ${exp.notes || ""}`.trim()
-                : (exp.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
-          };
+          const cloudPayload = serializeExpenseForSheet(exp);
           await fetch(scriptUrl, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -664,13 +655,7 @@ export default function HomePage() {
     if (scriptUrl) {
       setIsLoading(true);
       try {
-        const cloudPayload = {
-          ...updatedExp,
-          notes:
-            updatedExp.paymentStatus === "Bon / Tempo"
-              ? `[BON] ${updatedExp.notes || ""}`.trim()
-              : (updatedExp.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
-        };
+        const cloudPayload = serializeExpenseForSheet(updatedExp);
 
         const res = await fetch(scriptUrl, {
           method: "POST",
@@ -753,7 +738,7 @@ export default function HomePage() {
     const updated = [newIncome, ...incomes];
     setIncomes(updated);
     localStorage.setItem("local_incomes", JSON.stringify(updated));
-    showToast("✓ Uang masuk BCA Audi berhasil disimpan!");
+    showToast("✓ Pemasukan berhasil disimpan!");
 
     if (scriptUrl) {
       setIsLoading(true);
@@ -761,7 +746,10 @@ export default function HomePage() {
         const res = await fetch(scriptUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "add_income", data: newIncome }),
+          body: JSON.stringify({
+            action: "add_income",
+            data: serializeIncomeForSheet(newIncome),
+          }),
         });
         const json = await res.json().catch(() => null);
         if (json && json.status === "success") {
@@ -787,7 +775,7 @@ export default function HomePage() {
     );
     setIncomes(updated);
     localStorage.setItem("local_incomes", JSON.stringify(updated));
-    showToast("✓ Catatan uang masuk berhasil diperbarui!");
+    showToast("✓ Catatan pemasukan berhasil diperbarui!");
 
     if (scriptUrl) {
       setIsLoading(true);
@@ -795,7 +783,10 @@ export default function HomePage() {
         const res = await fetch(scriptUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "edit_income", data: updatedInc }),
+          body: JSON.stringify({
+            action: "edit_income",
+            data: serializeIncomeForSheet(updatedInc),
+          }),
         });
         const json = await res.json().catch(() => null);
         if (json && json.status === "success") {
@@ -853,7 +844,7 @@ export default function HomePage() {
     setTransactionDateFrom("");
     setTransactionDateTo("");
     setFilterTrigger((n) => n + 1);
-    setFinanceSubTab("transactions");
+    setFinanceSubTab("expenses");
     setActiveSection("finance");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -871,7 +862,7 @@ export default function HomePage() {
     setTransactionDateFrom(next.dateFrom);
     setTransactionDateTo(next.dateTo);
     setFilterTrigger((n) => n + 1);
-    setFinanceSubTab("transactions");
+    setFinanceSubTab("expenses");
     setActiveSection("finance");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -1073,7 +1064,7 @@ export default function HomePage() {
             metrics={projectMetrics}
             onOpenSearch={() => setIsSearchOpen(true)}
             onOpenCashAccounts={() => {
-              setFinanceSubTab("cash");
+              setFinanceSubTab("incomes");
               setActiveSection("finance");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
@@ -1122,7 +1113,10 @@ export default function HomePage() {
             onDuplicateExpense={handleDuplicateExpense}
             onDeleteExpense={handleDeleteExpense}
             onTogglePaymentStatus={handleTogglePaymentStatus}
-            onOpenIncomeModal={() => setIsIncomeOpen(true)}
+            onOpenIncomeModal={(item) => {
+              setEditingIncome(item || null);
+              setIsIncomeOpen(true);
+            }}
             onDeleteIncome={handleDeleteIncome}
             onOpenReceiptImport={() => {
               setReceiptInitialImage(null);
@@ -1187,19 +1181,11 @@ export default function HomePage() {
       <QuickActionSheet
         isOpen={isQuickActionOpen}
         onClose={() => setIsQuickActionOpen(false)}
-        unpaidItems={projectMetrics.unpaidItems}
-        nextContractorWeek={projectMetrics.contractorMetric.nextWeekNo}
         onAddExpense={() => openExpenseForm()}
-        onAddIncome={() => setIsIncomeOpen(true)}
-        onUploadReceipt={() => {
-          setReceiptInitialImage(null);
-          setIsReceiptImportOpen(true);
+        onAddIncome={() => {
+          setEditingIncome(null);
+          setIsIncomeOpen(true);
         }}
-        onMarkPaid={handleTogglePaymentStatus}
-        onRecordContractorPayment={handleRecordContractorWeek}
-        onRecordDirectPayment={() =>
-          openExpenseForm({ paymentStatus: "Lunas", nonce: Date.now() })
-        }
       />
 
       {/* Expense Form Sheet / Modal (reuses existing ExpenseForm component) */}
@@ -1309,9 +1295,13 @@ export default function HomePage() {
 
       <IncomeModal
         isOpen={isIncomeOpen}
-        onClose={() => setIsIncomeOpen(false)}
+        onClose={() => {
+          setIsIncomeOpen(false);
+          setEditingIncome(null);
+        }}
         incomes={incomes}
         totalExpenses={projectMetrics.actualConstructionCost}
+        initialEditingIncome={editingIncome}
         onAddIncome={handleAddIncome}
         onUpdateIncome={handleUpdateIncome}
         onDeleteIncome={handleDeleteIncome}

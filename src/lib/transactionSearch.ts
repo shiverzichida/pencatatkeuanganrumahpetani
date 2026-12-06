@@ -58,6 +58,8 @@ export function matchesExpenseQuery(item: ExpenseItem, rawQuery: string): boolea
     item.vendor || "",
     item.category || "",
     item.notes || "",
+    item.account || "BCA Audi",
+    item.createdBy || "Nahel",
     item.unit || "",
     statusText,
     dateKey,
@@ -92,7 +94,10 @@ export function matchesIncomeQuery(item: IncomeItem, rawQuery: string): boolean 
 
   const haystack = [
     item.description || "",
+    item.category || "Sumber Pemasukan Lainnya",
     item.account || "BCA Audi",
+    item.createdBy || "Nahel",
+    item.paymentStatus || "Diterima",
     item.notes || "",
     "pemasukan uang masuk saldo bca",
     dateKey,

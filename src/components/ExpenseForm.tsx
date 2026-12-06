@@ -25,7 +25,14 @@ import {
   Trash2,
   RefreshCw,
 } from "lucide-react";
-import { CATEGORIES, ExpenseItem, LaborDetails } from "@/types/expense";
+import {
+  CATEGORIES,
+  ExpenseItem,
+  LaborDetails,
+  PAYMENT_ACCOUNTS,
+  TRANSACTION_CREATORS,
+} from "@/types/expense";
+import { DEFAULT_ACCOUNT, DEFAULT_CREATOR } from "@/lib/transactionMeta";
 import { parseQuickExpense, ParsedQuickExpense } from "@/lib/quickParser";
 import { formatRupiah, formatDateForInput, getTodayDateInput } from "@/lib/utils";
 import { compressReceiptImage } from "@/lib/imageUtils";
@@ -96,6 +103,8 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   const [isCustomUnit, setIsCustomUnit] = useState<boolean>(false);
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [paymentStatus, setPaymentStatus] = useState<"Lunas" | "Bon / Tempo">("Lunas");
+  const [account, setAccount] = useState<string>(DEFAULT_ACCOUNT);
+  const [createdBy, setCreatedBy] = useState<string>(DEFAULT_CREATOR);
   const [vendor, setVendor] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [receiptUrl, setReceiptUrl] = useState<string>("");
@@ -198,6 +207,8 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         setIsCustomUnit(false);
         setUnitPrice(Number(editingExpense.unitPrice) || 0);
         setPaymentStatus(editingExpense.paymentStatus || "Lunas");
+        setAccount(editingExpense.account || DEFAULT_ACCOUNT);
+        setCreatedBy(editingExpense.createdBy || DEFAULT_CREATOR);
         setVendor(editingExpense.vendor || "");
         setNotes(editingExpense.notes || "");
         setReceiptUrl(editingExpense.receiptUrl || "");
@@ -225,6 +236,8 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         setIsCustomUnit(false);
         setUnitPrice(0);
         setPaymentStatus("Lunas");
+        setAccount(DEFAULT_ACCOUNT);
+        setCreatedBy(DEFAULT_CREATOR);
         setVendor("");
         setNotes("");
         setReceiptUrl("");
@@ -404,6 +417,8 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         unitPrice,
         totalPrice: calculatedTotal,
         paymentStatus,
+        account,
+        createdBy: createdBy.trim() || DEFAULT_CREATOR,
         vendor,
         notes,
         receiptUrl,
@@ -420,6 +435,8 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         unitPrice,
         totalPrice: calculatedTotal,
         paymentStatus,
+        account,
+        createdBy: createdBy.trim() || DEFAULT_CREATOR,
         vendor,
         notes,
         receiptUrl,
@@ -433,6 +450,8 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
       setIsCustomUnit(false);
       setUnitPrice(0);
       setPaymentStatus("Lunas");
+      setAccount(DEFAULT_ACCOUNT);
+      setCreatedBy(DEFAULT_CREATOR);
       setVendor("");
       setNotes("");
       setReceiptUrl("");
@@ -928,6 +947,45 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
               onChange={(e) => setVendor(e.target.value)}
               className="w-full text-xs sm:text-sm glass-input rounded-xl px-3 py-2 focus:outline-none placeholder:text-slate-500"
             />
+          </div>
+        </div>
+
+        {/* Row 4b: Akun / Metode Pembayaran & Pencatat */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="expense-account" className="block text-[11px] font-semibold text-slate-300 mb-1">
+              Akun / Metode Pembayaran
+            </label>
+            <select
+              id="expense-account"
+              value={account}
+              onChange={(e) => setAccount(e.target.value)}
+              className="w-full text-xs sm:text-sm glass-input rounded-xl px-3 py-2 focus:outline-none bg-slate-900 text-white"
+            >
+              {PAYMENT_ACCOUNTS.map((acc) => (
+                <option key={acc} value={acc} className="bg-slate-900">
+                  {acc}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="expense-creator" className="block text-[11px] font-semibold text-slate-300 mb-1">
+              Dicatat Oleh
+            </label>
+            <select
+              id="expense-creator"
+              value={createdBy}
+              onChange={(e) => setCreatedBy(e.target.value)}
+              className="w-full text-xs sm:text-sm glass-input rounded-xl px-3 py-2 focus:outline-none bg-slate-900 text-white"
+            >
+              {TRANSACTION_CREATORS.map((creator) => (
+                <option key={creator} value={creator} className="bg-slate-900">
+                  {creator}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

@@ -1,5 +1,9 @@
 import { BudgetCategory, ExpenseItem, IncomeItem } from "@/types/expense";
 import { getDateKey } from "@/lib/utils";
+import {
+  isInternalTransferExpense,
+  isInternalTransferIncome,
+} from "@/lib/transactionMeta";
 
 export const CONTRACTOR_CATEGORY = "Jasa Tukang Borongan";
 export const OTHER_LABOR_CATEGORY = "Jasa Tukang Lainnya";
@@ -62,7 +66,11 @@ export function computeProjectMetrics(
   budgets: BudgetCategory[],
   incomes: IncomeItem[]
 ): ProjectFinancialMetrics {
-  const actualConstructionCost = expenses.reduce(
+  // Exclude internal account transfers from income & construction cost calculations
+  const recognizedExpenses = expenses.filter((item) => !isInternalTransferExpense(item));
+  const recognizedIncomes = incomes.filter((item) => !isInternalTransferIncome(item));
+
+  const actualConstructionCost = recognizedExpenses.reduce(
     (sum, item) => sum + (Number(item.totalPrice) || 0),
     0
   );
@@ -72,10 +80,13 @@ export function computeProjectMetrics(
   const utilizationPercent =
     approvedBudget > 0 ? Math.round((actualConstructionCost / approvedBudget) * 1000) / 10 : 0;
 
-  const totalIncome = incomes.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const totalIncome = recognizedIncomes.reduce(
+    (sum, item) => sum + (Number(item.amount) || 0),
+    0
+  );
   const availableCashBalance = totalIncome - actualConstructionCost;
 
-  const sortedExpenses = sortExpensesNewestFirst(expenses);
+  const sortedExpenses = sortExpensesNewestFirst(recognizedExpenses);
   const unpaidItems = sortedExpenses.filter((item) => item.paymentStatus === "Bon / Tempo");
   const outstandingUnpaidTotal = unpaidItems.reduce(
     (sum, item) => sum + (Number(item.totalPrice) || 0),
@@ -86,7 +97,7 @@ export function computeProjectMetrics(
 
   // Build category metrics dynamically from budgets + any expense category not yet in budgets
   const spentByCategory = new Map<string, { amount: number; count: number }>();
-  for (const item of expenses) {
+  for (const item of recognizedExpenses) {
     const cat = (item.category || "Tanpa Kategori").trim() || "Tanpa Kategori";
     const prev = spentByCategory.get(cat) || { amount: 0, count: 0 };
     prev.amount += Number(item.totalPrice) || 0;
@@ -169,7 +180,7 @@ export function computeProjectMetrics(
 
   const otherLaborBudgetRow = budgets.find((b) => b.category === OTHER_LABOR_CATEGORY);
   const otherLaborBudget = Number(otherLaborBudgetRow?.budget) || 0;
-  const otherLaborSpent = expenses
+  const otherLaborSpent = recognizedExpenses
     .filter((e) => e.category === OTHER_LABOR_CATEGORY)
     .reduce((sum, item) => sum + (Number(item.totalPrice) || 0), 0);
 

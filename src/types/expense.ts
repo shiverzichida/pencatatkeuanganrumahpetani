@@ -16,7 +16,10 @@ export interface ExpenseItem {
   unitPrice: number;
   totalPrice: number;
   vendor: string;
-  paymentStatus?: "Lunas" | "Bon / Tempo"; // Fitur #3: Status Pelunasan
+  paymentStatus?: "Lunas" | "Bon / Tempo";
+  account?: string;
+  createdBy?: string;
+  isInternalTransfer?: boolean;
   notes?: string;
   receiptUrl?: string; // Data URL (Base64) or external link
   laborDetails?: LaborDetails; // Data Detil Upah Mingguan Tukang
@@ -27,8 +30,12 @@ export interface IncomeItem {
   id: string;
   date: string;
   account: string;
+  category?: string;
   description: string;
   amount: number;
+  paymentStatus?: "Diterima" | "Tertunda";
+  createdBy?: string;
+  isInternalTransfer?: boolean;
   notes?: string;
   createdAt?: string;
 }
@@ -48,7 +55,32 @@ export const CATEGORIES = [
   "Material Rangka Atap & Plafond",
   "Lantai Granit, Keramik & Cat",
   "Kusen Pintu/Jendela, Sanitair & MEP",
-  "Operasional & Tak Terduga"
+  "Konsumsi & Makan Tukang",
+  "Transportasi & Ongkir",
+  "Alat & Peralatan Kerja",
+  "Operasional & Tak Terduga",
+] as const;
+
+export const INCOME_CATEGORIES = [
+  "Dana dari Suami",
+  "Dana dari Istri",
+  "Tambahan Modal Proyek",
+  "Pengembalian Dana / Refund",
+  "Sumber Pemasukan Lainnya",
+] as const;
+
+export const PAYMENT_ACCOUNTS = [
+  "BCA Audi",
+  "Transfer Bank",
+  "Tunai / Kas",
+  "Rekening Suami",
+  "Rekening Istri",
+] as const;
+
+export const TRANSACTION_CREATORS = [
+  "Nahel",
+  "Suami",
+  "Istri",
 ] as const;
 
 export const DEFAULT_BUDGETS: BudgetCategory[] = [
