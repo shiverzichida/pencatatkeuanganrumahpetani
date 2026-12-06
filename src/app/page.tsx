@@ -51,6 +51,14 @@ import { Home, Settings, CheckCircle2, Bell, Clock, X } from "lucide-react";
 export const DEFAULT_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwIJPWHwKL36YxZ6mPNo6gS8Rwu_mBOxT5qoB5to0l0AJV4qZLrZWoo4QmbzYxXHRuU_w/exec";
 
+function getRealtimeGreeting(date: Date = new Date()): string {
+  const hour = date.getHours();
+  if (hour >= 4 && hour < 11) return "Selamat pagi, Nahel!";
+  if (hour >= 11 && hour < 15) return "Selamat siang, Nahel!";
+  if (hour >= 15 && hour < 18) return "Selamat sore, Nahel!";
+  return "Selamat malam, Nahel!";
+}
+
 export default function HomePage() {
   const [expenses, setExpenses] = useState<ExpenseItem[]>(INITIAL_EXPENSES);
   const [budgets, setBudgets] = useState<BudgetCategory[]>(DEFAULT_BUDGETS);
@@ -78,6 +86,7 @@ export default function HomePage() {
   const [isReceiptImportOpen, setIsReceiptImportOpen] = useState<boolean>(false);
   const [receiptInitialImage, setReceiptInitialImage] = useState<string | null>(null);
   const [todayKey, setTodayKey] = useState<string>("");
+  const [greeting, setGreeting] = useState<string>("Halo, Nahel!");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<"synced" | "local" | "syncing" | "error">(
     "syncing"
@@ -287,6 +296,26 @@ export default function HomePage() {
 
     return () => window.clearTimeout(initTimer);
   }, [fetchSpreadsheetData]);
+
+  // Real-time time-of-day greeting (pagi/siang/sore/malam)
+  useEffect(() => {
+    const updateGreeting = () => {
+      setGreeting(getRealtimeGreeting());
+    };
+    const initialTimer = window.setTimeout(updateGreeting, 0);
+    const intervalId = window.setInterval(updateGreeting, 60000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        updateGreeting();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   // Close Expense Form modal on Escape
   useEffect(() => {
@@ -936,7 +965,7 @@ export default function HomePage() {
                 className="text-[15px] font-bold tracking-[-0.015em] truncate leading-snug"
                 style={{ color: "var(--text-primary)" }}
               >
-                Bangun Rumah Nahel
+                {greeting}
               </h1>
               <p
                 className="text-xs font-normal truncate leading-snug mt-0.5"
