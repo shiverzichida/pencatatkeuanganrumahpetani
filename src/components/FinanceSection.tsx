@@ -95,10 +95,12 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChangeSubTab(tab.id)}
-              className="py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              className={`py-2 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                isActive ? "force-white" : ""
+              }`}
               style={{
-                backgroundColor: isActive ? "var(--mint-soft)" : "transparent",
-                color: isActive ? "var(--mint-text)" : "var(--text-secondary)",
+                backgroundColor: isActive ? "var(--emerald-deep)" : "transparent",
+                color: isActive ? "#FFFFFF" : "var(--text-secondary)",
               }}
             >
               {tab.label}
@@ -130,11 +132,11 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               <button
                 type="button"
                 onClick={onOpenReceiptImport}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer border"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer border"
                 style={{
-                  backgroundColor: "var(--orange-soft)",
-                  borderColor: "transparent",
-                  color: "var(--orange-text)",
+                  backgroundColor: "var(--amber-soft)",
+                  borderColor: "var(--amber-border)",
+                  color: "var(--amber-text)",
                 }}
               >
                 <ScanText className="w-3.5 h-3.5" />
@@ -176,22 +178,22 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
       {/* 2. Kas & Rekening (BCA Audi Income & Bank Balance) */}
       {activeSubTab === "cash" && (
         <div className="space-y-4">
-          <section className="dash-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <section className="dash-hero-emerald rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p
                   className="text-xs font-medium"
-                  style={{ color: "var(--text-secondary)" }}
+                  style={{ color: "var(--hero-subtext)" }}
                 >
                   Saldo Tersedia • BCA Audi
                 </p>
                 <h2
-                  className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight num-tabular"
+                  className={`mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight num-tabular ${
+                    metrics.availableCashBalance >= 0 ? "force-white" : ""
+                  }`}
                   style={{
                     color:
-                      metrics.availableCashBalance >= 0
-                        ? "var(--mint-text)"
-                        : "var(--danger-text)",
+                      metrics.availableCashBalance >= 0 ? "#FFFFFF" : "#FECACA",
                   }}
                 >
                   {formatRupiah(metrics.availableCashBalance)}
@@ -201,10 +203,10 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
               <button
                 type="button"
                 onClick={onOpenIncomeModal}
-                className="force-white shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
                 style={{
-                  backgroundColor: "var(--mint)",
-                  color: "#ffffff",
+                  backgroundColor: "#FFFFFF",
+                  color: "#087F5B",
                 }}
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -214,26 +216,26 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
 
             <div
               className="pt-3.5 grid grid-cols-2 gap-3 border-t"
-              style={{ borderColor: "var(--border-subtle)" }}
+              style={{ borderColor: "var(--hero-divider)" }}
             >
               <div>
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                <p className="text-xs" style={{ color: "var(--hero-subtext)" }}>
                   Total Uang Masuk ({incomes.length}x)
                 </p>
                 <p
-                  className="mt-0.5 text-sm font-semibold num-tabular"
-                  style={{ color: "var(--mint-text)" }}
+                  className="force-white mt-0.5 text-sm font-bold num-tabular"
+                  style={{ color: "#FFFFFF" }}
                 >
                   {formatRupiah(metrics.totalIncome)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                <p className="text-xs" style={{ color: "var(--hero-subtext)" }}>
                   Total Pengeluaran
                 </p>
                 <p
-                  className="mt-0.5 text-sm font-semibold num-tabular"
-                  style={{ color: "var(--text-primary)" }}
+                  className="force-white mt-0.5 text-sm font-bold num-tabular"
+                  style={{ color: "#FFFFFF" }}
                 >
                   {formatRupiah(metrics.actualConstructionCost)}
                 </p>

@@ -933,38 +933,39 @@ export default function HomePage() {
             <div
               className="force-white w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: "var(--mint)",
-                color: "#ffffff",
+                backgroundColor: "var(--emerald-deep)",
+                color: "#FFFFFF",
               }}
             >
               <Home className="w-[18px] h-[18px]" />
             </div>
             <div className="min-w-0">
               <h1
-                className="text-[15px] font-bold tracking-tight truncate leading-tight"
+                className="text-[15px] font-extrabold tracking-tight truncate leading-tight"
                 style={{ color: "var(--text-primary)" }}
               >
                 Bangun Rumah Nahel
               </h1>
               <p
-                className="text-[11px] truncate leading-tight mt-0.5"
-                style={{ color: "var(--text-muted)" }}
+                className="text-xs font-medium truncate leading-tight mt-0.5"
+                style={{ color: "var(--text-secondary)" }}
               >
                 Jl. Petani Gg. Ibrahim, Pontianak
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsReminderOpen(true)}
               aria-label="Notifikasi & Pengingat"
               title="Notifikasi & Pengingat"
-              className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-75 cursor-pointer"
+              className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-80 cursor-pointer border"
               style={{
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-secondary)",
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
               }}
             >
               <Bell className="w-[18px] h-[18px]" />
@@ -974,8 +975,8 @@ export default function HomePage() {
                   className="absolute top-2 right-2 w-2 h-2 rounded-full"
                   style={{
                     backgroundColor: isReminderBannerVisible
-                      ? "var(--orange)"
-                      : "var(--mint)",
+                      ? "var(--amber)"
+                      : "var(--emerald-fresh)",
                   }}
                 />
               )}
@@ -986,10 +987,11 @@ export default function HomePage() {
               onClick={() => setIsSettingsOpen(true)}
               aria-label="Pengaturan & Integrasi"
               title="Pengaturan & Integrasi"
-              className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-75 cursor-pointer"
+              className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-80 cursor-pointer border"
               style={{
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-secondary)",
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
               }}
             >
               <Settings className="w-[18px] h-[18px]" />

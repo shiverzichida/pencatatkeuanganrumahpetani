@@ -43,15 +43,22 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         type="button"
         onClick={() => onSelectSection(item.id)}
         aria-current={isActive ? "page" : undefined}
-        className="flex flex-col items-center justify-center gap-1 min-h-[52px] flex-1 py-1.5 transition-colors cursor-pointer select-none"
+        className="relative flex flex-col items-center justify-center gap-1 min-h-[54px] flex-1 py-1.5 transition-colors cursor-pointer select-none"
         style={{
-          color: isActive ? "var(--mint-text)" : "var(--text-muted)",
+          color: isActive ? "var(--emerald-deep)" : "var(--nav-inactive)",
         }}
       >
-        <Icon className="w-[20px] h-[20px]" />
+        {isActive && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-b-full"
+            style={{ backgroundColor: "var(--emerald-deep)" }}
+          />
+        )}
+        <Icon className="w-[21px] h-[21px]" />
         <span
           className={`text-[11px] leading-none ${
-            isActive ? "font-bold" : "font-medium"
+            isActive ? "font-bold" : "font-semibold"
           }`}
         >
           {item.label}
@@ -69,18 +76,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         <div className="max-w-lg mx-auto px-2 h-16 grid grid-cols-5 items-center relative">
           {LEFT_ITEMS.map(renderTab)}
 
-          {/* Central Floating Quick Action Button */}
+          {/* Central Floating Quick Action Button (Deep Emerald + White Plus) */}
           <div className="flex items-center justify-center">
             <button
               type="button"
               onClick={onOpenQuickActions}
               aria-label="Aksi Cepat"
               aria-expanded={isQuickActionOpen}
-              className="force-white -mt-6 w-13 h-13 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer select-none"
+              className="force-white -mt-6 w-14 h-14 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer select-none"
               style={{
-                backgroundColor: "var(--mint)",
-                color: "#ffffff",
-                boxShadow: "0 6px 18px rgba(16, 158, 115, 0.34)",
+                backgroundColor: "var(--emerald-deep)",
+                color: "#FFFFFF",
+                border: "3px solid var(--bg-canvas)",
+                boxShadow: "0 6px 16px rgba(8, 127, 91, 0.34)",
               }}
             >
               <Plus

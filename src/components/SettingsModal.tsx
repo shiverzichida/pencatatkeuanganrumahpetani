@@ -135,13 +135,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               role="tab"
               aria-selected={activeTab === "integrations"}
               onClick={() => setActiveTab("integrations")}
-              className="py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                activeTab === "integrations" ? "force-white" : ""
+              }`}
               style={{
                 backgroundColor:
-                  activeTab === "integrations" ? "var(--bg-surface)" : "transparent",
+                  activeTab === "integrations" ? "var(--emerald-deep)" : "transparent",
                 color:
                   activeTab === "integrations"
-                    ? "var(--mint-text)"
+                    ? "#FFFFFF"
                     : "var(--text-secondary)",
               }}
             >
@@ -152,13 +154,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               role="tab"
               aria-selected={activeTab === "general"}
               onClick={() => setActiveTab("general")}
-              className="py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                activeTab === "general" ? "force-white" : ""
+              }`}
               style={{
                 backgroundColor:
-                  activeTab === "general" ? "var(--bg-surface)" : "transparent",
+                  activeTab === "general" ? "var(--emerald-deep)" : "transparent",
                 color:
                   activeTab === "general"
-                    ? "var(--mint-text)"
+                    ? "#FFFFFF"
                     : "var(--text-secondary)",
               }}
             >

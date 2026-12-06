@@ -29,8 +29,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f6f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b110f" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F3EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D1411" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -47,7 +47,7 @@ export default function RootLayout({
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#f4f6f1] text-[#16241d]">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#F5F3EC] text-[#26332E]">{children}</body>
     </html>
   );
 }

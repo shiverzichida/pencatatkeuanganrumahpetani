@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f6f1;
-  --foreground: #16241d;
+  --background: #F5F3EC;
+  --foreground: #26332E;
 }
 
 html {
@@ -34,69 +34,156 @@ button, a, [role="button"] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Semantic Design Tokens — Default Light (Warm White, Sage Green, Mint Green, Soft Orange) */
+/* ==========================================================================
+   MODERN EMERALD + WARM NEUTRAL (Default Light Theme — WCAG AA Verified)
+   Palette:
+   - Deep Emerald:   #087F5B
+   - Fresh Green:    #12A77A
+   - Sage Mist:      #E8F3EC
+   - Warm Ivory:     #F5F3EC
+   - Charcoal:       #26332E
+   - Amber:          #E9A23B
+   - White:          #FFFFFF
+   - Secondary Text: #65736C
+   ========================================================================== */
 .app-shell[data-theme="light"] {
-  --bg-canvas: #f4f6f1;
-  --bg-header: rgba(244, 246, 241, 0.92);
-  --bg-surface: #ffffff;
-  --bg-subtle: #edf2ec;
-  --bg-sage: #e4ece4;
-  --border-subtle: #e1e8df;
-  --border-strong: #cdd8cc;
-  --text-primary: #16241d;
-  --text-secondary: #4c6055;
-  --text-muted: #6f8277;
-  --mint: #109e73;
-  --mint-bright: #10b981;
-  --mint-soft: #e6f6ef;
-  --mint-text: #067454;
-  --sage: #3f6a56;
-  --sage-soft: #e8f0e8;
-  --orange: #ea7c35;
-  --orange-soft: #fff3e8;
-  --orange-text: #b85316;
-  --danger: #d9465c;
-  --danger-soft: #fef1f3;
-  --danger-text: #be123c;
-  --nav-bg: rgba(255, 255, 255, 0.95);
+  --bg-canvas: #F5F3EC;
+  --bg-header: rgba(245, 243, 236, 0.94);
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E8F3EC;
+  --bg-sage: #E8F3EC;
+  --bg-track: #D5E6DC;
+  --border-subtle: #DCE5DF;
+  --border-strong: #BDD0C4;
+
+  --text-primary: #26332E;
+  --text-secondary: #52615A;
+  --text-muted: #65736C;
+
+  --emerald-deep: #087F5B;
+  --emerald-hover: #066B4C;
+  --emerald-fresh: #12A77A;
+  --emerald-soft: #E8F3EC;
+  --emerald-text: #066649;
+
+  /* Semantic aliases used across modules */
+  --mint: #087F5B;
+  --mint-bright: #12A77A;
+  --mint-soft: #E8F3EC;
+  --mint-text: #066649;
+
+  --sage: #26332E;
+  --sage-soft: #E8F3EC;
+
+  --amber: #E9A23B;
+  --amber-soft: #FDF3E2;
+  --amber-border: #F2CE91;
+  --amber-text: #8A5104;
+
+  /* Legacy alias mapped to Amber */
+  --orange: #E9A23B;
+  --orange-soft: #FDF3E2;
+  --orange-text: #8A5104;
+
+  --danger: #DC2626;
+  --danger-soft: #FEF2F2;
+  --danger-border: #FECACA;
+  --danger-text: #B91C1C;
+
+  --nav-bg: rgba(255, 255, 255, 0.97);
+  --nav-inactive: #52615A;
+
+  /* Hero Deep Emerald Card Tokens */
+  --hero-bg: linear-gradient(155deg, #087F5B 0%, #06694B 100%);
+  --hero-text: #FFFFFF;
+  --hero-subtext: #EBF7F1;
+  --hero-divider: rgba(255, 255, 255, 0.22);
+  --hero-pill-bg: rgba(255, 255, 255, 0.16);
+  --hero-pill-border: rgba(255, 255, 255, 0.28);
+  --hero-track: rgba(4, 46, 33, 0.42);
+  --hero-bar-mint: #5EEAC0;
+
   background: var(--bg-canvas) !important;
   color: var(--text-primary);
   color-scheme: light;
 }
 
-/* Semantic Design Tokens — Dark Mode (Preserved & Cohesive Forest-Slate) */
+/* Refined Dark Mode (Preserved for users who switch in Settings > Umum) */
 .app-shell[data-theme="dark"] {
-  --bg-canvas: #0b110f;
-  --bg-header: rgba(11, 17, 15, 0.92);
-  --bg-surface: #131c19;
-  --bg-subtle: #1a2622;
-  --bg-sage: #1d2d27;
-  --border-subtle: rgba(214, 232, 222, 0.09);
-  --border-strong: rgba(214, 232, 222, 0.16);
-  --text-primary: #eef5f1;
-  --text-secondary: #a2b5aa;
-  --text-muted: #768b7f;
-  --mint: #2ec492;
-  --mint-bright: #34d399;
-  --mint-soft: rgba(46, 196, 146, 0.14);
-  --mint-text: #5eead4;
-  --sage: #6fa388;
-  --sage-soft: rgba(111, 163, 136, 0.14);
-  --orange: #f59449;
-  --orange-soft: rgba(245, 148, 73, 0.14);
-  --orange-text: #fdba74;
-  --danger: #f43f5e;
-  --danger-soft: rgba(244, 63, 94, 0.14);
-  --danger-text: #fda4af;
-  --nav-bg: rgba(19, 28, 25, 0.95);
+  --bg-canvas: #0D1411;
+  --bg-header: rgba(13, 20, 17, 0.94);
+  --bg-surface: #15201B;
+  --bg-subtle: #1D2B25;
+  --bg-sage: #1E3129;
+  --bg-track: #263B32;
+  --border-subtle: rgba(232, 243, 236, 0.11);
+  --border-strong: rgba(232, 243, 236, 0.2);
+
+  --text-primary: #F2F7F4;
+  --text-secondary: #B7C9BF;
+  --text-muted: #93A89C;
+
+  --emerald-deep: #087F5B;
+  --emerald-hover: #0B946B;
+  --emerald-fresh: #12A77A;
+  --emerald-soft: rgba(18, 167, 122, 0.18);
+  --emerald-text: #5EEAC0;
+
+  --mint: #087F5B;
+  --mint-bright: #12A77A;
+  --mint-soft: rgba(18, 167, 122, 0.18);
+  --mint-text: #5EEAC0;
+
+  --sage: #A6C8B6;
+  --sage-soft: rgba(166, 200, 182, 0.14);
+
+  --amber: #E9A23B;
+  --amber-soft: rgba(233, 162, 59, 0.16);
+  --amber-border: rgba(233, 162, 59, 0.35);
+  --amber-text: #F9CA7A;
+
+  --orange: #E9A23B;
+  --orange-soft: rgba(233, 162, 59, 0.16);
+  --orange-text: #F9CA7A;
+
+  --danger: #EF4444;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --danger-border: rgba(239, 68, 68, 0.35);
+  --danger-text: #FCA5A5;
+
+  --nav-bg: rgba(21, 32, 27, 0.97);
+  --nav-inactive: #93A89C;
+
+  --hero-bg: linear-gradient(155deg, #087F5B 0%, #055E43 100%);
+  --hero-text: #FFFFFF;
+  --hero-subtext: #EBF7F1;
+  --hero-divider: rgba(255, 255, 255, 0.2);
+  --hero-pill-bg: rgba(255, 255, 255, 0.16);
+  --hero-pill-border: rgba(255, 255, 255, 0.26);
+  --hero-track: rgba(4, 36, 26, 0.5);
+  --hero-bar-mint: #5EEAC0;
+
   background: var(--bg-canvas) !important;
   color: var(--text-primary);
   color-scheme: dark;
 }
 
-/* Minimalist Dashboard Surfaces */
+/* Dashboard Card & Section Surfaces */
 .dash-card {
   background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(38, 51, 46, 0.05);
+}
+
+.dash-hero-emerald {
+  background: var(--hero-bg);
+  color: var(--hero-text);
+  border: 1px solid rgba(6, 95, 68, 0.35);
+  box-shadow: 0 6px 20px -6px rgba(8, 127, 91, 0.28);
+}
+
+.dash-sage-panel {
+  background: var(--bg-sage);
   border: 1px solid var(--border-subtle);
 }
 
@@ -127,98 +214,101 @@ button, a, [role="button"] {
   .dash-bottom-nav-pill {
     background: var(--nav-bg);
     border: 1px solid var(--border-subtle);
-    box-shadow: 0 6px 24px rgba(22, 36, 29, 0.08);
+    box-shadow: 0 8px 24px rgba(38, 51, 46, 0.1);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
 }
 
-/* Legacy Modal & Form Surfaces (preserved for existing components) */
+/* Legacy Modal & Form Surfaces (preserved for existing modals & ExpenseForm/ExpenseList) */
 .glass-panel {
-  background: rgba(19, 28, 25, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(21, 32, 27, 0.96);
+  border: 1px solid rgba(232, 243, 236, 0.1);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
 }
 .glass-panel-subtle {
-  background: rgba(26, 38, 34, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(29, 43, 37, 0.8);
+  border: 1px solid rgba(232, 243, 236, 0.08);
 }
 .glass-card {
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(232, 243, 236, 0.08);
 }
 .glass-input {
-  background: rgba(15, 24, 21, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f4f8f5;
+  background: rgba(13, 20, 17, 0.82);
+  border: 1px solid rgba(232, 243, 236, 0.16);
+  color: #F2F7F4;
 }
 .glass-input:focus {
-  border-color: rgba(16, 185, 129, 0.6);
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+  border-color: #12A77A;
+  box-shadow: 0 0 0 2px rgba(18, 167, 122, 0.22);
 }
 .glow-emerald {
-  box-shadow: 0 4px 16px -2px rgba(16, 158, 115, 0.32);
+  box-shadow: 0 4px 14px -2px rgba(8, 127, 91, 0.34);
 }
 
 /* Light-mode compatibility overrides for existing modals & ExpenseForm/ExpenseList */
 .app-shell[data-theme="light"] :is(.glass-panel, .glass-panel-subtle, .glass-card) {
-  background: #ffffff;
-  border-color: #e1e8df;
-  box-shadow: 0 1px 4px rgba(22, 36, 29, 0.04);
+  background: #FFFFFF;
+  border-color: #DCE5DF;
+  box-shadow: 0 1px 2px rgba(38, 51, 46, 0.05);
   backdrop-filter: none;
 }
 .app-shell[data-theme="light"] .glass-panel-subtle {
-  background: #edf2ec;
+  background: #E8F3EC;
   box-shadow: none;
 }
 .app-shell[data-theme="light"] :is([class~="text-white"], [class~="text-slate-100"], [class~="text-slate-200"]) {
-  color: #16241d !important;
+  color: #26332E !important;
 }
 .app-shell[data-theme="light"] :is([class~="text-slate-300"], [class~="text-slate-400"]) {
-  color: #4c6055 !important;
+  color: #52615A !important;
 }
 .app-shell[data-theme="light"] :is([class~="text-slate-500"], [class~="text-slate-600"]) {
-  color: #66786e !important;
+  color: #65736C !important;
 }
 .app-shell[data-theme="light"] :is([class~="bg-slate-900"], [class~="bg-slate-900/90"], [class~="bg-slate-900/80"], [class~="bg-slate-900/50"], [class~="bg-slate-800"], [class~="bg-slate-800/90"], [class~="bg-slate-800/80"], [class~="bg-slate-800/70"], [class~="bg-slate-700"]) {
-  background-color: #edf2ec !important;
+  background-color: #E8F3EC !important;
 }
 .app-shell[data-theme="light"] :is([class~="border-slate-700"], [class~="border-slate-700/60"], [class~="border-slate-800/80"], [class~="border-white/10"], [class~="border-white/5"], [class~="divide-white/10"] > *, [class~="divide-white/5"] > *) {
-  border-color: #dde5dc !important;
+  border-color: #DCE5DF !important;
 }
 .app-shell[data-theme="light"] :is([class~="bg-[#080c15]"], [class~="bg-[#090d16]"], [class~="bg-[#0c1222]"], [class~="bg-[#0c1324]"], [class~="bg-[#0b101c]"], [class~="bg-[#0b101d]"], [class~="bg-[#0d1424]"], [class~="bg-[#0a1120]"], [class~="bg-slate-950/40"], [class~="to-[#0a1120]"]) {
-  background-color: #ffffff !important;
+  background-color: #FFFFFF !important;
   background-image: none !important;
 }
 .app-shell[data-theme="light"] :is([class~="border-slate-800"], [class~="divide-slate-800"] > *) {
-  border-color: #dde5dc !important;
+  border-color: #DCE5DF !important;
 }
 .app-shell[data-theme="light"] :is([class~="text-emerald-200"], [class~="text-emerald-300"], [class~="text-emerald-400"], [class~="text-teal-400"]) {
-  color: #067454 !important;
+  color: #066649 !important;
 }
 .app-shell[data-theme="light"] :is([class~="text-amber-200"], [class~="text-amber-300"], [class~="text-amber-400"]) {
-  color: #b85316 !important;
+  color: #8A5104 !important;
 }
 .app-shell[data-theme="light"] :is([class~="text-indigo-200"], [class~="text-indigo-400"]) {
-  color: #3f6a56 !important;
+  color: #087F5B !important;
 }
 .app-shell[data-theme="light"] :is([class~="text-rose-300"], [class~="text-rose-400"]) {
-  color: #be123c !important;
+  color: #B91C1C !important;
 }
 .app-shell[data-theme="light"] .glass-input {
-  background: #ffffff !important;
-  color: #16241d !important;
-  border-color: #c5d3c6 !important;
+  background: #FFFFFF !important;
+  color: #26332E !important;
+  border-color: #BDD0C4 !important;
 }
 .app-shell[data-theme="light"] select option {
-  background: #ffffff;
-  color: #16241d;
+  background: #FFFFFF;
+  color: #26332E;
 }
 .app-shell[data-theme="light"] .force-white {
-  color: #ffffff !important;
+  color: #FFFFFF !important;
+}
+.app-shell[data-theme="light"] .force-charcoal {
+  color: #26332E !important;
 }
 .app-shell :focus-visible {
-  outline: 2px solid var(--mint-bright);
+  outline: 2px solid #087F5B;
   outline-offset: 2px;
 }
 

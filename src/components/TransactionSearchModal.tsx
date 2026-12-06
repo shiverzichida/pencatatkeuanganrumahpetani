@@ -214,13 +214,15 @@ export const TransactionSearchModal: React.FC<TransactionSearchModalProps> = ({
                           : {}),
                       }))
                     }
-                    className="px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                      isActive ? "force-white" : ""
+                    }`}
                     style={{
                       backgroundColor: isActive
-                        ? "var(--mint-soft)"
+                        ? "var(--emerald-deep)"
                         : "var(--bg-subtle)",
                       color: isActive
-                        ? "var(--mint-text)"
+                        ? "#FFFFFF"
                         : "var(--text-secondary)",
                     }}
                   >

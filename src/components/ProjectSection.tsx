@@ -71,10 +71,12 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChangeSubTab(tab.id)}
-              className="py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              className={`py-2 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                isActive ? "force-white" : ""
+              }`}
               style={{
-                backgroundColor: isActive ? "var(--mint-soft)" : "transparent",
-                color: isActive ? "var(--mint-text)" : "var(--text-secondary)",
+                backgroundColor: isActive ? "var(--emerald-deep)" : "transparent",
+                color: isActive ? "#FFFFFF" : "var(--text-secondary)",
               }}
             >
               {tab.label}
@@ -196,8 +198,8 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
                     </div>
 
                     <div
-                      className="h-1.5 w-full rounded-full overflow-hidden"
-                      style={{ backgroundColor: "var(--bg-sage)" }}
+                      className="h-2 w-full rounded-full overflow-hidden"
+                      style={{ backgroundColor: "var(--bg-track)" }}
                     >
                       <div
                         className="h-full rounded-full"
@@ -206,8 +208,8 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
                           backgroundColor: cat.isOverBudget
                             ? "var(--danger)"
                             : cat.isNearLimit
-                            ? "var(--orange)"
-                            : "var(--mint)",
+                            ? "var(--amber)"
+                            : "var(--emerald-fresh)",
                         }}
                       />
                     </div>
@@ -262,32 +264,36 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
       {/* 2. Tenaga Kerja (Weekly Contractor Recap & Workforce) */}
       {activeSubTab === "workforce" && (
         <div className="space-y-4">
-          {/* Contractor Contract Card */}
-          <section className="dash-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+          {/* Contractor Contract Card (Deep Emerald Focal Card) */}
+          <section className="dash-hero-emerald rounded-2xl p-4 sm:p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p
                   className="text-xs font-medium"
-                  style={{ color: "var(--text-secondary)" }}
+                  style={{ color: "var(--hero-subtext)" }}
                 >
                   Kontrak Jasa Tukang Borongan
                 </p>
                 <h2
-                  className="mt-1 text-2xl font-bold tracking-tight num-tabular"
-                  style={{ color: "var(--text-primary)" }}
+                  className="force-white mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight num-tabular"
+                  style={{ color: "#FFFFFF" }}
                 >
                   {formatRupiah(contractorMetric.paidAmount)}
                 </h2>
-                <p className="mt-0.5 text-xs num-tabular" style={{ color: "var(--text-muted)" }}>
+                <p
+                  className="mt-0.5 text-xs num-tabular"
+                  style={{ color: "var(--hero-subtext)" }}
+                >
                   Terbayar dari {formatRupiah(contractorMetric.contractValue)} (
                   {contractorMetric.utilizationPercent}%)
                 </p>
               </div>
               <span
-                className="rounded-full px-2.5 py-1 text-xs font-semibold shrink-0"
+                className="force-white rounded-full px-2.5 py-1 text-xs font-bold shrink-0"
                 style={{
-                  backgroundColor: "var(--orange-soft)",
-                  color: "var(--orange-text)",
+                  backgroundColor: "var(--hero-pill-bg)",
+                  border: "1px solid var(--hero-pill-border)",
+                  color: "#FFFFFF",
                 }}
               >
                 {contractorMetric.weeksRecorded} pekan
@@ -295,26 +301,26 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
             </div>
 
             <div
-              className="h-2 w-full rounded-full overflow-hidden"
-              style={{ backgroundColor: "var(--bg-sage)" }}
+              className="h-2.5 w-full rounded-full overflow-hidden"
+              style={{ backgroundColor: "var(--hero-track)" }}
             >
               <div
                 className="h-full rounded-full"
                 style={{
                   width: `${Math.min(contractorMetric.utilizationPercent, 100)}%`,
-                  backgroundColor: "var(--mint)",
+                  backgroundColor: "var(--hero-bar-mint)",
                 }}
               />
             </div>
 
             <div
               className="pt-3 border-t flex items-center justify-between text-xs num-tabular"
-              style={{ borderColor: "var(--border-subtle)" }}
+              style={{ borderColor: "var(--hero-divider)" }}
             >
-              <span style={{ color: "var(--text-muted)" }}>Sisa Kontrak</span>
+              <span style={{ color: "var(--hero-subtext)" }}>Sisa Kontrak</span>
               <span
-                className="font-bold"
-                style={{ color: "var(--mint-text)" }}
+                className="force-white font-extrabold"
+                style={{ color: "#FFFFFF" }}
               >
                 {formatRupiah(contractorMetric.remainingAmount)}
               </span>
@@ -324,10 +330,10 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
               <button
                 type="button"
                 onClick={onOpenLaborRecap}
-                className="force-white flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer"
                 style={{
-                  backgroundColor: "var(--mint)",
-                  color: "#ffffff",
+                  backgroundColor: "#FFFFFF",
+                  color: "#087F5B",
                 }}
               >
                 <ClipboardList className="w-4 h-4" />
@@ -338,10 +344,10 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
                 onClick={() =>
                   onRecordNextContractorWeek(contractorMetric.nextWeekNo)
                 }
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer"
+                className="force-charcoal inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold cursor-pointer"
                 style={{
-                  backgroundColor: "var(--orange-soft)",
-                  color: "var(--orange-text)",
+                  backgroundColor: "#E9A23B",
+                  color: "#26332E",
                 }}
               >
                 <Plus className="w-3.5 h-3.5" />

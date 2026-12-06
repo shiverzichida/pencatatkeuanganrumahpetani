@@ -119,17 +119,17 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 onClose();
                 onAddExpense();
               }}
-              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-80 cursor-pointer border"
+              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-85 cursor-pointer border"
               style={{
-                backgroundColor: "var(--bg-subtle)",
+                backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
               }}
             >
               <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5"
+                className="force-white w-9 h-9 rounded-xl flex items-center justify-center mb-2.5"
                 style={{
-                  backgroundColor: "var(--mint-soft)",
-                  color: "var(--mint-text)",
+                  backgroundColor: "var(--emerald-deep)",
+                  color: "#FFFFFF",
                 }}
               >
                 <ArrowUpRight className="w-4 h-4" />
@@ -141,7 +141,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 Tambah Pengeluaran
               </p>
               <p
-                className="mt-0.5 text-[11px]"
+                className="mt-0.5 text-xs"
                 style={{ color: "var(--text-muted)" }}
               >
                 Material, operasional, bon
@@ -154,17 +154,17 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 onClose();
                 onAddIncome();
               }}
-              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-80 cursor-pointer border"
+              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-85 cursor-pointer border"
               style={{
-                backgroundColor: "var(--bg-subtle)",
+                backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
               }}
             >
               <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5"
+                className="force-white w-9 h-9 rounded-xl flex items-center justify-center mb-2.5"
                 style={{
-                  backgroundColor: "var(--mint-soft)",
-                  color: "var(--mint-text)",
+                  backgroundColor: "var(--emerald-fresh)",
+                  color: "#FFFFFF",
                 }}
               >
                 <ArrowDownLeft className="w-4 h-4" />
@@ -176,7 +176,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 Tambah Pemasukan
               </p>
               <p
-                className="mt-0.5 text-[11px]"
+                className="mt-0.5 text-xs"
                 style={{ color: "var(--text-muted)" }}
               >
                 Dana masuk BCA Audi
@@ -186,17 +186,18 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
             <button
               type="button"
               onClick={() => setMode("payment")}
-              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-80 cursor-pointer border"
+              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-85 cursor-pointer border"
               style={{
-                backgroundColor: "var(--bg-subtle)",
+                backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
               }}
             >
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5"
                 style={{
-                  backgroundColor: "var(--orange-soft)",
-                  color: "var(--orange-text)",
+                  backgroundColor: "var(--amber-soft)",
+                  color: "var(--amber-text)",
+                  border: "1px solid var(--amber-border)",
                 }}
               >
                 <CheckCircle2 className="w-4 h-4" />
@@ -208,7 +209,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 Catat Pembayaran
               </p>
               <p
-                className="mt-0.5 text-[11px]"
+                className="mt-0.5 text-xs"
                 style={{ color: "var(--text-muted)" }}
               >
                 {unpaidItems.length > 0
@@ -223,17 +224,17 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 onClose();
                 onUploadReceipt();
               }}
-              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-80 cursor-pointer border"
+              className="rounded-2xl p-3.5 text-left transition-colors active:opacity-85 cursor-pointer border"
               style={{
-                backgroundColor: "var(--bg-subtle)",
+                backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
               }}
             >
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center mb-2.5"
                 style={{
-                  backgroundColor: "var(--orange-soft)",
-                  color: "var(--orange-text)",
+                  backgroundColor: "var(--bg-sage)",
+                  color: "var(--emerald-deep)",
                 }}
               >
                 <ScanText className="w-4 h-4" />
@@ -245,7 +246,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
                 Upload Nota
               </p>
               <p
-                className="mt-0.5 text-[11px]"
+                className="mt-0.5 text-xs"
                 style={{ color: "var(--text-muted)" }}
               >
                 Scan foto nota otomatis

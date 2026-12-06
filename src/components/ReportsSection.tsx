@@ -65,54 +65,74 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
 
       {/* Key Totals Grid */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="dash-card rounded-2xl p-3.5">
-          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+        <div
+          className="dash-card rounded-2xl p-3.5"
+          style={{ borderTopWidth: "3px", borderTopColor: "var(--emerald-fresh)" }}
+        >
+          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
             Total Pemasukan
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-bold num-tabular"
-            style={{ color: "var(--mint-text)" }}
+            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
+            style={{ color: "var(--emerald-deep)" }}
           >
             {formatRupiah(totalIncome)}
           </p>
         </div>
-        <div className="dash-card rounded-2xl p-3.5">
-          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+        <div
+          className="dash-card rounded-2xl p-3.5"
+          style={{ borderTopWidth: "3px", borderTopColor: "var(--emerald-deep)" }}
+        >
+          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
             Total Biaya Konstruksi
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-bold num-tabular"
+            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
             style={{ color: "var(--text-primary)" }}
           >
             {formatRupiah(actualConstructionCost)}
           </p>
         </div>
-        <div className="dash-card rounded-2xl p-3.5">
-          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+        <div
+          className="dash-card rounded-2xl p-3.5"
+          style={{
+            borderTopWidth: "3px",
+            borderTopColor:
+              availableCashBalance >= 0 ? "var(--emerald-fresh)" : "var(--danger)",
+          }}
+        >
+          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
             Saldo Kas Proyek
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-bold num-tabular"
+            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
             style={{
               color:
                 availableCashBalance >= 0
-                  ? "var(--mint-text)"
+                  ? "var(--emerald-deep)"
                   : "var(--danger-text)",
             }}
           >
             {formatRupiah(availableCashBalance)}
           </p>
         </div>
-        <div className="dash-card rounded-2xl p-3.5">
-          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+        <div
+          className="dash-card rounded-2xl p-3.5"
+          style={{
+            borderTopWidth: "3px",
+            borderTopColor:
+              outstandingUnpaidTotal > 0 ? "var(--amber)" : "var(--border-strong)",
+          }}
+        >
+          <p className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
             Kewajiban Belum Dibayar
           </p>
           <p
-            className="mt-1 text-sm sm:text-base font-bold num-tabular"
+            className="mt-1 text-sm sm:text-base font-extrabold num-tabular"
             style={{
               color:
                 outstandingUnpaidTotal > 0
-                  ? "var(--orange-text)"
+                  ? "var(--amber-text)"
                   : "var(--text-primary)",
             }}
           >
@@ -174,8 +194,8 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
                   </span>
                 </div>
                 <div
-                  className="h-1.5 w-full rounded-full overflow-hidden"
-                  style={{ backgroundColor: "var(--bg-sage)" }}
+                  className="h-2 w-full rounded-full overflow-hidden"
+                  style={{ backgroundColor: "var(--bg-track)" }}
                 >
                   <div
                     className="h-full rounded-full"
@@ -184,8 +204,8 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
                       backgroundColor: cat.isOverBudget
                         ? "var(--danger)"
                         : cat.isNearLimit
-                        ? "var(--orange)"
-                        : "var(--mint)",
+                        ? "var(--amber)"
+                        : "var(--emerald-fresh)",
                     }}
                   />
                 </div>
