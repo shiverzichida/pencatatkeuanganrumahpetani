@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Clock,
   Plus,
-  Search,
   Share2,
   Wallet,
 } from "lucide-react";
@@ -16,19 +15,16 @@ import { ExpenseItem } from "@/types/expense";
 import { SpendingPieChart } from "@/components/SpendingPieChart";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
 import { isInternalTransferExpense } from "@/lib/transactionMeta";
-import { getCategoryColorVars } from "@/lib/categoryColors";
 import { formatDateDMonthY, formatRupiah } from "@/lib/utils";
 
 interface HomeDashboardProps {
   expenses: ExpenseItem[];
   metrics: ProjectFinancialMetrics;
-  onOpenSearch: () => void;
   onOpenCashAccounts: () => void;
   onOpenTransactions: (statusFilter?: "ALL" | "Lunas" | "Bon") => void;
   onOpenBudgetBreakdown: () => void;
   onOpenLaborRecap: () => void;
   onOpenProjectRecapPrint: () => void;
-  onSelectTransaction: (item: ExpenseItem) => void;
   onMarkPaid: (item: ExpenseItem) => void;
   onAddNewExpense: () => void;
   onAddNewIncome: () => void;
@@ -38,20 +34,16 @@ interface HomeDashboardProps {
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   expenses,
   metrics,
-  onOpenSearch,
   onOpenCashAccounts,
   onOpenTransactions,
   onOpenBudgetBreakdown,
   onOpenLaborRecap,
   onOpenProjectRecapPrint,
-  onSelectTransaction,
   onMarkPaid,
   onAddNewExpense,
   onAddNewIncome,
   onRecordNextContractorWeek,
 }) => {
-  const [showAllCategories, setShowAllCategories] = useState(false);
-
   const projectExpenses = useMemo(
     () => expenses.filter((item) => !isInternalTransferExpense(item)),
     [expenses]
@@ -67,8 +59,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     availableCashBalance,
     outstandingUnpaidTotal,
     unpaidItems,
-    recentTransactions,
-    categoryMetrics,
     contractorMetric,
   } = metrics;
 
@@ -83,10 +73,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     utilizationPercent % 1 === 0
       ? `${utilizationPercent}%`
       : `${utilizationPercent.toFixed(1).replace(".", ",")}%`;
-
-  const displayedCategories = showAllCategories
-    ? categoryMetrics
-    : categoryMetrics.slice(0, 5);
 
   const unpaidNonLaborItems = unpaidItems.filter(
     (item) =>
@@ -289,8 +275,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <button
           type="button"
           onClick={onOpenProjectRecapPrint}
-          aria-label="Bagikan atau Unduh Rekap Proyek"
-          title="Unduh Rekap PNG / PDF"
+          aria-label="Buka Laporan Realisasi dan Anggaran"
+          title="Laporan Realisasi dan Anggaran (PNG / PDF)"
           className="dash-card w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
           style={{ color: "var(--text-primary)" }}
         >
@@ -428,300 +414,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </button>
       </section>
 
-      {/* D. Komposisi Pengeluaran (Donut Chart) */}
+      {/* D. Komposisi Pengeluaran (Donut Chart + Rincian RAB & Rincian LRA) */}
       <SpendingPieChart
         expenses={projectExpenses}
         onOpenBudgetBreakdown={onOpenBudgetBreakdown}
+        onOpenLraReport={onOpenProjectRecapPrint}
       />
 
-      {/* E. Recent Transactions (Latest 5 with colorful category badges) */}
-      <section aria-labelledby="home-recent-title" className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <h3
-            id="home-recent-title"
-            className="text-sm font-semibold tracking-[-0.01em] leading-snug"
-            style={{ color: "var(--text-primary)" }}
-          >
-            Transaksi Terbaru
-          </h3>
-          <button
-            type="button"
-            onClick={() => onOpenTransactions("ALL")}
-            className="text-xs font-semibold inline-flex items-center gap-0.5 py-1 cursor-pointer"
-            style={{ color: "var(--emerald-deep)" }}
-          >
-            Lihat semua
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Search Transactions Trigger */}
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          aria-label="Cari transaksi"
-          className="dash-card w-full rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left transition-colors active:opacity-85 cursor-pointer"
-          style={{ borderColor: "var(--border-strong)" }}
-        >
-          <Search
-            className="w-4 h-4 shrink-0"
-            style={{ color: "var(--emerald-deep)" }}
-          />
-          <span
-            className="text-xs font-normal truncate flex-1"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Cari transaksi (barang, toko, kategori, tanggal)...
-          </span>
-        </button>
-
-        <div className="dash-card rounded-2xl overflow-hidden">
-          {recentTransactions.length === 0 ? (
-            <div className="p-5 text-center space-y-2.5">
-              <p
-                className="text-sm font-semibold"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Belum ada transaksi tercatat
-              </p>
-              <button
-                type="button"
-                onClick={onAddNewExpense}
-                className="force-white inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
-                style={{
-                  backgroundColor: "var(--emerald-deep)",
-                  color: "#FFFFFF",
-                }}
-              >
-                Catat Pengeluaran Pertama
-              </button>
-            </div>
-          ) : (
-            <ul
-              className="divide-y"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              {recentTransactions.map((item) => {
-                const isBon = item.paymentStatus === "Bon / Tempo";
-                const catColor = getCategoryColorVars(item.category);
-                return (
-                  <li
-                    key={item.id}
-                    style={{ borderColor: "var(--border-subtle)" }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSelectTransaction(item)}
-                      className="w-full px-3.5 py-3 flex items-center justify-between gap-2.5 text-left transition-colors active:opacity-75 cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span
-                          aria-hidden="true"
-                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
-                          style={{
-                            backgroundColor: catColor.bg,
-                            borderColor: catColor.border,
-                          }}
-                        >
-                          <span
-                            className="w-2.5 h-2.5 rounded-full"
-                            style={{ backgroundColor: catColor.dot }}
-                          />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className="text-[13px] font-semibold truncate leading-snug"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            {item.itemName || "Pengeluaran"}
-                          </p>
-                          <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
-                            <span
-                              className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-semibold truncate max-w-[140px] leading-none"
-                              style={{
-                                backgroundColor: catColor.bg,
-                                color: catColor.text,
-                              }}
-                            >
-                              {item.category || "Tanpa Kategori"}
-                            </span>
-                            <span
-                              className="text-[11px] font-normal shrink-0 num-tabular"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {formatDateDMonthY(item.date)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="shrink-0 text-right">
-                        <p
-                          className="text-[13px] font-semibold num-tabular leading-snug"
-                          style={{ color: "var(--text-primary)" }}
-                        >
-                          {formatRupiah(Number(item.totalPrice) || 0)}
-                        </p>
-                        <span
-                          className="mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-none"
-                          style={{
-                            backgroundColor: isBon
-                              ? "var(--tile-gold-bg)"
-                              : "var(--tile-mint-bg)",
-                            color: isBon
-                              ? "var(--tile-gold-text)"
-                              : "var(--tile-mint-text)",
-                            border: isBon
-                              ? "1px solid var(--tile-gold-border)"
-                              : "1px solid var(--tile-mint-border)",
-                          }}
-                        >
-                          {isBon ? "Bon" : "Lunas"}
-                        </span>
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      {/* F. Budget by Category (Realisasi vs Anggaran) */}
-      <section
-        aria-labelledby="home-budget-category-title"
-        className="space-y-2.5"
-      >
-        <div className="flex items-center justify-between px-0.5">
-          <div>
-            <h3
-              id="home-budget-category-title"
-              className="text-sm font-semibold tracking-[-0.01em] leading-snug"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Realisasi vs Anggaran
-            </h3>
-            <p
-              className="text-[11px] font-normal num-tabular leading-snug"
-              style={{ color: "var(--text-muted)" }}
-            >
-              RAB {formatRupiah(approvedBudget)} • Pesimis{" "}
-              {formatRupiah(pessimisticBudget)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenBudgetBreakdown}
-            className="text-xs font-semibold inline-flex items-center gap-0.5 py-1 cursor-pointer shrink-0"
-            style={{ color: "var(--emerald-deep)" }}
-          >
-            Rincian
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="dash-card rounded-2xl overflow-hidden">
-          <div className="p-4 space-y-3.5">
-            {displayedCategories.length === 0 ? (
-              <p
-                className="text-xs font-normal text-center py-2"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Belum ada pos anggaran terdaftar.
-              </p>
-            ) : (
-              displayedCategories.map((cat) => {
-                const barPct = Math.min(Math.max(cat.utilizationPercent, 0), 100);
-                const catColor = getCategoryColorVars(cat.category);
-                return (
-                  <div key={cat.category} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="flex items-center gap-2 text-xs font-semibold truncate leading-snug"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: catColor.dot }}
-                        />
-                        <span className="truncate">{cat.category}</span>
-                      </span>
-                      <span
-                        className="text-xs font-semibold num-tabular shrink-0 leading-snug"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {formatRupiah(cat.actualCost)}
-                      </span>
-                    </div>
-
-                    <div
-                      className="h-2 w-full rounded-full overflow-hidden"
-                      style={{ backgroundColor: "var(--bg-track)" }}
-                    >
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${barPct}%`,
-                          backgroundColor: cat.isOverBudget
-                            ? "var(--danger)"
-                            : cat.isNearLimit
-                            ? "var(--amber)"
-                            : catColor.dot,
-                        }}
-                      />
-                    </div>
-
-                    <div
-                      className="flex items-center justify-between text-xs font-normal num-tabular leading-snug"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      <span>
-                        {cat.utilizationPercent}% • RAB{" "}
-                        {formatRupiah(cat.approvedBudget)}
-                      </span>
-                      <span
-                        className="font-medium"
-                        style={{
-                          color: cat.isOverBudget
-                            ? "var(--danger-text)"
-                            : cat.isNearLimit
-                            ? "var(--amber-text)"
-                            : "var(--emerald-text)",
-                        }}
-                      >
-                        {cat.remaining >= 0
-                          ? `Sisa ${formatRupiah(cat.remaining)}`
-                          : `Lebih ${formatRupiah(Math.abs(cat.remaining))}`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {categoryMetrics.length > 5 && (
-            <button
-              type="button"
-              onClick={() => setShowAllCategories((prev) => !prev)}
-              className="w-full py-3 border-t text-xs font-bold text-center cursor-pointer transition-colors"
-              style={{
-                backgroundColor: "var(--tile-lavender-bg)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--tile-lavender-text)",
-              }}
-            >
-              {showAllCategories
-                ? "Tampilkan lebih ringkas"
-                : `Tampilkan semua (${categoryMetrics.length} kategori)`}
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* G. Upcoming Payments */}
+      {/* E. Upcoming Payments */}
       <section aria-labelledby="home-upcoming-title" className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h3

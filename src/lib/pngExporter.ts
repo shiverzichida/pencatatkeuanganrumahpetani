@@ -589,7 +589,7 @@ function buildProjectRecapCanvas(
   ctx.textAlign = "center";
   ctx.fillStyle = "#0f172a";
   ctx.font = "900 22px Arial, Helvetica, sans-serif";
-  ctx.fillText("LEMBAR REKAPITULASI KEUANGAN & ANGGARAN PROYEK", width / 2, y + 22);
+  ctx.fillText("LAPORAN REALISASI DAN ANGGARAN", width / 2, y + 22);
 
   ctx.fillStyle = "#237227";
   ctx.font = "800 16px Arial, Helvetica, sans-serif";
@@ -879,7 +879,7 @@ export async function exportProjectRecapPng(
   const dateTag = new Date().toISOString().split("T")[0];
   await downloadCanvasAsPng(
     canvas,
-    sanitizePngFilename(`Rekapitulasi-Keuangan-Bangun-Rumah-Nahel-${dateTag}`)
+    sanitizePngFilename(`Laporan-Realisasi-dan-Anggaran-Bangun-Rumah-Nahel-${dateTag}`)
   );
 }
 

@@ -349,13 +349,13 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
                   className="text-[13px] font-semibold truncate"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  Rekapitulasi Keuangan (PNG / PDF)
+                  Laporan Realisasi dan Anggaran (LRA)
                 </p>
                 <p
                   className="text-xs font-normal truncate mt-0.5"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  Pratinjau, cetak A4, atau unduh gambar rekap
+                  Pratinjau, cetak A4 / PDF, atau unduh PNG
                 </p>
               </div>
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Layers } from "lucide-react";
+import { FileBarChart2, Layers } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { ExpenseItem } from "@/types/expense";
 
@@ -10,9 +10,14 @@ const SEGMENT_COLORS = ["#237227", "#FFAA00", "#0284C7", "#E11D48", "#7C3AED", "
 interface SpendingPieChartProps {
   expenses: ExpenseItem[];
   onOpenBudgetBreakdown?: () => void;
+  onOpenLraReport?: () => void;
 }
 
-export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, onOpenBudgetBreakdown }) => {
+export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({
+  expenses,
+  onOpenBudgetBreakdown,
+  onOpenLraReport,
+}) => {
   const totals = expenses.reduce<Record<string, number>>((result, item) => {
     const amount = Number(item.totalPrice) || 0;
     if (amount > 0) result[item.category || "Tanpa kategori"] = (result[item.category || "Tanpa kategori"] || 0) + amount;
@@ -50,19 +55,37 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, on
             Proporsi biaya proyek berdasarkan kategori
           </p>
         </div>
-        {onOpenBudgetBreakdown && (
-          <button
-            type="button"
-            onClick={onOpenBudgetBreakdown}
-            className="shrink-0 inline-flex items-center justify-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-            style={{
-              backgroundColor: "var(--emerald-soft)",
-              color: "var(--emerald-text)",
-            }}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Rincian RAB</span>
-          </button>
+        {(onOpenBudgetBreakdown || onOpenLraReport) && (
+          <div className="flex flex-col items-stretch gap-1.5 shrink-0">
+            {onOpenBudgetBreakdown && (
+              <button
+                type="button"
+                onClick={onOpenBudgetBreakdown}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: "var(--tile-mint-bg)",
+                  color: "var(--tile-mint-text)",
+                }}
+              >
+                <Layers className="h-3.5 w-3.5 shrink-0" />
+                <span>Rincian RAB</span>
+              </button>
+            )}
+            {onOpenLraReport && (
+              <button
+                type="button"
+                onClick={onOpenLraReport}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: "var(--tile-sky-bg)",
+                  color: "var(--tile-sky-text)",
+                }}
+              >
+                <FileBarChart2 className="h-3.5 w-3.5 shrink-0" />
+                <span>Rincian LRA</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 

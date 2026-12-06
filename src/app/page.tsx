@@ -19,7 +19,6 @@ import { FinanceSection, FinanceSubTab } from "@/components/FinanceSection";
 import { PriceResearchSection } from "@/components/PriceResearchSection";
 import { AccountSection } from "@/components/AccountSection";
 import { ProjectRecapPrintModal } from "@/components/ProjectRecapPrintModal";
-import { TransactionSearchModal } from "@/components/TransactionSearchModal";
 import {
   ExpenseItem,
   IncomeItem,
@@ -113,7 +112,6 @@ export default function HomePage() {
   const [filterTrigger, setFilterTrigger] = useState<number>(0);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState<boolean>(false);
   const [isExpenseFormOpen, setIsExpenseFormOpen] = useState<boolean>(false);
-  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
 
   const showToast = (
     message: string,
@@ -895,24 +893,6 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleOpenSearchInTransactions = (next: {
-    query: string;
-    status: "ALL" | "Lunas" | "Bon";
-    category: string;
-    dateFrom: string;
-    dateTo: string;
-  }) => {
-    setTransactionSearchTerm(next.query);
-    setTransactionStatusFilter(next.status);
-    setTransactionCategoryFilter(next.category);
-    setTransactionDateFrom(next.dateFrom);
-    setTransactionDateTo(next.dateTo);
-    setFilterTrigger((n) => n + 1);
-    setFinanceSubTab("expenses");
-    setActiveSection("transactions");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   const handleRecordContractorWeek = (nextWeekNo: number) => {
     openExpenseForm({
       category: CONTRACTOR_CATEGORY,
@@ -1110,7 +1090,6 @@ export default function HomePage() {
           <HomeDashboard
             expenses={expenses}
             metrics={projectMetrics}
-            onOpenSearch={() => setIsSearchOpen(true)}
             onOpenCashAccounts={() => {
               setFinanceSubTab("incomes");
               setActiveSection("transactions");
@@ -1120,11 +1099,6 @@ export default function HomePage() {
             onOpenBudgetBreakdown={() => setIsBudgetBreakdownOpen(true)}
             onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
             onOpenProjectRecapPrint={() => setIsProjectRecapPrintOpen(true)}
-            onSelectTransaction={(item) => {
-              setPrefillData(null);
-              setEditingExpense(item);
-              setIsExpenseFormOpen(true);
-            }}
             onMarkPaid={handleTogglePaymentStatus}
             onAddNewExpense={() => openExpenseForm()}
             onAddNewIncome={() => {
@@ -1219,23 +1193,6 @@ export default function HomePage() {
         }}
         onOpenQuickActions={() => setIsQuickActionOpen((prev) => !prev)}
         isQuickActionOpen={isQuickActionOpen}
-      />
-
-      {/* Search Transactions Modal */}
-      <TransactionSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        expenses={expenses}
-        incomes={incomes}
-        categories={categories}
-        onSelectExpense={(item) => {
-          setPrefillData(null);
-          setEditingExpense(item);
-          setIsExpenseFormOpen(true);
-        }}
-        onSelectIncome={() => setIsIncomeOpen(true)}
-        onMarkPaid={handleTogglePaymentStatus}
-        onOpenInTransactions={handleOpenSearchInTransactions}
       />
 
       {/* Quick Actions Sheet (triggered by floating central + button) */}

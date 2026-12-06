@@ -79,7 +79,7 @@ export const ProjectRecapPrintModal: React.FC<ProjectRecapPrintModalProps> = ({
       setExportError(
         err instanceof Error
           ? err.message
-          : "Gagal mengunduh lembar rekapitulasi PNG."
+          : "Gagal mengunduh Laporan Realisasi dan Anggaran PNG."
       );
     } finally {
       setIsExporting(false);
@@ -105,7 +105,7 @@ export const ProjectRecapPrintModal: React.FC<ProjectRecapPrintModalProps> = ({
       <html lang="id">
         <head>
           <meta charset="UTF-8" />
-          <title>Lembar Rekapitulasi Keuangan - Bangun Rumah Nahel</title>
+          <title>Laporan Realisasi dan Anggaran - Bangun Rumah Nahel</title>
           <style>
             @page { size: A4 portrait; margin: 10mm; }
             body { margin: 0; padding: 0; background: #fff; text-align: center; }
@@ -113,7 +113,7 @@ export const ProjectRecapPrintModal: React.FC<ProjectRecapPrintModalProps> = ({
           </style>
         </head>
         <body>
-          <img src="${previewUrl}" alt="Lembar Rekapitulasi Keuangan Proyek" />
+          <img src="${previewUrl}" alt="Laporan Realisasi dan Anggaran" />
         </body>
       </html>`);
     frameDoc.close();
@@ -134,7 +134,7 @@ export const ProjectRecapPrintModal: React.FC<ProjectRecapPrintModalProps> = ({
       className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Cetak dan Download PNG Lembar Rekapitulasi Keuangan"
+      aria-label="Cetak dan Download PNG Laporan Realisasi dan Anggaran"
       onClick={onClose}
     >
       <div
@@ -151,7 +151,7 @@ export const ProjectRecapPrintModal: React.FC<ProjectRecapPrintModalProps> = ({
               className="text-sm font-bold truncate"
               style={{ color: "var(--text-primary)" }}
             >
-              Lembar Rekapitulasi Keuangan Proyek
+              Laporan Realisasi dan Anggaran
             </h3>
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
               Unduh langsung sebagai gambar PNG atau cetak A4 / PDF
@@ -193,13 +193,13 @@ export const ProjectRecapPrintModal: React.FC<ProjectRecapPrintModalProps> = ({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
-                alt="Pratinjau Lembar Rekapitulasi Keuangan dan Anggaran Proyek"
+                alt="Pratinjau Laporan Realisasi dan Anggaran"
                 className="w-full h-auto block"
               />
             </div>
           ) : (
             <p className="text-xs text-center py-8" style={{ color: "var(--text-muted)" }}>
-              Menyiapkan pratinjau lembar rekapitulasi...
+              Menyiapkan pratinjau Laporan Realisasi dan Anggaran...
             </p>
           )}
         </div>
