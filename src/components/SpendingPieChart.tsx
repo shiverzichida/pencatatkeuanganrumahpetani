@@ -30,52 +30,123 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({ expenses, on
     : "conic-gradient(#64748b 0% 100%)";
 
   return (
-    <section className="glass-panel rounded-2xl p-4 sm:p-5" aria-labelledby="spending-chart-title">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 id="spending-chart-title" className="text-base sm:text-lg font-semibold text-white">Komposisi Pengeluaran</h3>
-          <p className="text-xs sm:text-sm font-normal text-slate-400">Bagian tiap kategori dari total transaksi tersimpan</p>
+    <section
+      className="dash-card rounded-2xl p-4 sm:p-5"
+      aria-labelledby="spending-chart-title"
+    >
+      <div className="mb-3.5 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3
+            id="spending-chart-title"
+            className="text-sm font-semibold tracking-[-0.01em] leading-snug"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Komposisi Pengeluaran
+          </h3>
+          <p
+            className="text-xs font-normal mt-0.5 leading-snug"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Proporsi biaya proyek berdasarkan kategori
+          </p>
         </div>
         {onOpenBudgetBreakdown && (
           <button
             type="button"
             onClick={onOpenBudgetBreakdown}
-            className="inline-flex items-center justify-center gap-1.5 self-start rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer"
+            className="shrink-0 inline-flex items-center justify-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
             style={{
-              backgroundColor: "var(--mint-soft)",
-              color: "var(--mint-text)",
+              backgroundColor: "var(--emerald-soft)",
+              color: "var(--emerald-text)",
             }}
           >
             <Layers className="h-3.5 w-3.5" />
-            Rincian Budget per Kategori →
+            <span>Rincian RAB</span>
           </button>
         )}
       </div>
+
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-600 p-5 text-center text-sm text-slate-300">
+        <p
+          className="rounded-xl border border-dashed p-5 text-center text-xs"
+          style={{
+            borderColor: "var(--border-strong)",
+            color: "var(--text-muted)",
+          }}
+        >
           Belum ada transaksi untuk ditampilkan. Catat pengeluaran agar diagram terisi.
         </p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-[minmax(150px,200px)_1fr] items-center gap-5">
-          <div className="mx-auto grid h-40 w-40 place-items-center rounded-full" role="img" aria-label={`Diagram lingkaran pengeluaran, total ${formatRupiah(total)}`} style={{ background }}>
-            <div className="grid h-26 w-26 content-center rounded-full bg-slate-900 text-center px-1.5">
-              <span className="text-[11px] text-slate-300">Total</span>
-              <strong className="text-xs font-bold text-white num-tabular leading-tight mt-0.5">{formatRupiah(total)}</strong>
+        <div className="grid grid-cols-1 sm:grid-cols-[164px_1fr] items-center gap-4">
+          <div
+            className="mx-auto grid h-40 w-40 place-items-center rounded-full shrink-0"
+            role="img"
+            aria-label={`Diagram lingkaran pengeluaran, total ${formatRupiah(total)}`}
+            style={{ background }}
+          >
+            <div
+              className="grid h-28 w-28 content-center rounded-full text-center px-2 shadow-sm"
+              style={{ backgroundColor: "var(--bg-surface)" }}
+            >
+              <span
+                className="text-[10.5px] font-medium"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Total Biaya
+              </span>
+              <strong
+                className="text-[11px] font-bold num-tabular leading-tight mt-0.5 break-words"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {formatRupiah(total)}
+              </strong>
             </div>
           </div>
-          <ul className="space-y-2" aria-label="Rincian pengeluaran per kategori">
-            {slices.map((slice) => (
-              <li key={slice.category} className="flex items-start justify-between gap-3 text-sm">
-                <span className="flex min-w-0 items-start gap-2 text-slate-200">
-                  <span className="mt-1.5 h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: slice.color }} aria-hidden="true" />
-                  <span className="break-words">{slice.category}</span>
+
+          <ul
+            className="space-y-2 min-w-0"
+            aria-label="Rincian pengeluaran per kategori"
+          >
+            {slices.slice(0, 6).map((slice) => (
+              <li
+                key={slice.category}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span
+                  className="flex min-w-0 items-center gap-2"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: slice.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium">{slice.category}</span>
                 </span>
-                <span className="shrink-0 text-right text-slate-300 num-tabular">
-                  <strong className="font-semibold text-white">{formatRupiah(slice.amount)}</strong>
-                  <span className="ml-1 font-medium text-slate-400">{Math.round((slice.amount / total) * 100)}%</span>
+                <span className="shrink-0 text-right num-tabular flex items-center gap-1.5">
+                  <strong
+                    className="font-semibold"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    {formatRupiah(slice.amount)}
+                  </strong>
+                  <span
+                    className="font-medium w-8 text-right"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {Math.round((slice.amount / total) * 100)}%
+                  </span>
                 </span>
               </li>
             ))}
+            {slices.length > 6 && (
+              <li
+                className="text-[11px] font-medium pt-0.5"
+                style={{ color: "var(--text-muted)" }}
+              >
+                +{slices.length - 6} kategori lainnya
+              </li>
+            )}
           </ul>
         </div>
       )}

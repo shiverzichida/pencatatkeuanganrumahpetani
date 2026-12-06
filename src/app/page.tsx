@@ -16,8 +16,9 @@ import { HomeDashboard } from "@/components/HomeDashboard";
 import { BottomNav, AppSection } from "@/components/BottomNav";
 import { QuickActionSheet } from "@/components/QuickActionSheet";
 import { FinanceSection, FinanceSubTab } from "@/components/FinanceSection";
-import { ProjectSection, ProjectSubTab } from "@/components/ProjectSection";
-import { ReportsSection } from "@/components/ReportsSection";
+import { PriceResearchSection } from "@/components/PriceResearchSection";
+import { AccountSection } from "@/components/AccountSection";
+import { ProjectRecapPrintModal } from "@/components/ProjectRecapPrintModal";
 import { TransactionSearchModal } from "@/components/TransactionSearchModal";
 import {
   ExpenseItem,
@@ -87,9 +88,9 @@ export default function HomePage() {
   } | null>(null);
 
   // Unified Navigation State
-  const [activeSection, setActiveSection] = useState<AppSection>("home");
+  const [activeSection, setActiveSection] = useState<AppSection>("dashboard");
   const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>("expenses");
-  const [projectSubTab, setProjectSubTab] = useState<ProjectSubTab>("work-summary");
+  const [isProjectRecapPrintOpen, setIsProjectRecapPrintOpen] = useState<boolean>(false);
   const [transactionStatusFilter, setTransactionStatusFilter] = useState<
     "ALL" | "Lunas" | "Bon"
   >("ALL");
@@ -845,7 +846,7 @@ export default function HomePage() {
     setTransactionDateTo("");
     setFilterTrigger((n) => n + 1);
     setFinanceSubTab("expenses");
-    setActiveSection("finance");
+    setActiveSection("transactions");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -863,7 +864,7 @@ export default function HomePage() {
     setTransactionDateTo(next.dateTo);
     setFilterTrigger((n) => n + 1);
     setFinanceSubTab("expenses");
-    setActiveSection("finance");
+    setActiveSection("transactions");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -1059,25 +1060,20 @@ export default function HomePage() {
         )}
 
         {/* Active Module Content */}
-        {activeSection === "home" && (
+        {activeSection === "dashboard" && (
           <HomeDashboard
+            expenses={expenses}
             metrics={projectMetrics}
             onOpenSearch={() => setIsSearchOpen(true)}
             onOpenCashAccounts={() => {
               setFinanceSubTab("incomes");
-              setActiveSection("finance");
+              setActiveSection("transactions");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             onOpenTransactions={handleNavigateTransactions}
-            onOpenWorkforce={() => {
-              setProjectSubTab("workforce");
-              setActiveSection("project");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            onOpenReports={() => {
-              setActiveSection("reports");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onOpenBudgetBreakdown={() => setIsBudgetBreakdownOpen(true)}
+            onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
+            onOpenProjectRecapPrint={() => setIsProjectRecapPrintOpen(true)}
             onSelectTransaction={(item) => {
               setPrefillData(null);
               setEditingExpense(item);
@@ -1089,7 +1085,7 @@ export default function HomePage() {
           />
         )}
 
-        {activeSection === "finance" && (
+        {activeSection === "transactions" && (
           <FinanceSection
             activeSubTab={financeSubTab}
             onChangeSubTab={setFinanceSubTab}
@@ -1126,25 +1122,38 @@ export default function HomePage() {
           />
         )}
 
-        {activeSection === "project" && (
-          <ProjectSection
-            activeSubTab={projectSubTab}
-            onChangeSubTab={setProjectSubTab}
+        {activeSection === "price-research" && (
+          <PriceResearchSection
             expenses={expenses}
-            metrics={projectMetrics}
-            onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
+            categories={categories}
+            onUseForExpense={(prefill) => openExpenseForm(prefill)}
             onOpenCalculator={() => setIsCalcOpen(true)}
-            onRecordNextContractorWeek={handleRecordContractorWeek}
-            onPrintLaborReceipt={(item) => setRecapReceiptItem(item)}
+            onShowToast={showToast}
           />
         )}
 
-        {activeSection === "reports" && (
-          <ReportsSection
-            expenses={expenses}
+        {activeSection === "account" && (
+          <AccountSection
             metrics={projectMetrics}
-            onOpenBudgetBreakdown={() => setIsBudgetBreakdownOpen(true)}
+            syncStatus={syncStatus}
+            isLoading={isLoading}
+            theme={theme}
+            categoryCount={categories.length}
+            reminderSettings={reminderSettings}
+            onRefreshSync={() => fetchSpreadsheetData(scriptUrl)}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            onToggleTheme={toggleTheme}
+            onOpenCategories={() => setIsCategoriesOpen(true)}
+            onOpenReminder={() => setIsReminderOpen(true)}
             onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
+            onOpenProjectRecapPrint={() => setIsProjectRecapPrintOpen(true)}
+            onOpenBudgetBreakdown={() => setIsBudgetBreakdownOpen(true)}
+            onOpenCalculator={() => setIsCalcOpen(true)}
+            onOpenReceiptImport={() => {
+              setReceiptInitialImage(null);
+              setIsReceiptImportOpen(true);
+            }}
+            onOpenWhatsAppImport={() => setIsWhatsAppImportOpen(true)}
           />
         )}
       </main>
@@ -1388,6 +1397,13 @@ export default function HomePage() {
         onPrintKJ={(item) => {
           setRecapReceiptItem(item);
         }}
+      />
+
+      <ProjectRecapPrintModal
+        isOpen={isProjectRecapPrintOpen}
+        onClose={() => setIsProjectRecapPrintOpen(false)}
+        metrics={projectMetrics}
+        totalTransactions={expenses.length}
       />
 
       {recapReceiptItem && (

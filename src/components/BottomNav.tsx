@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { Home, ReceiptText, HardHat, BarChart3, Plus } from "lucide-react";
+import { LayoutDashboard, ReceiptText, Tag, User, Plus } from "lucide-react";
 
-export type AppSection = "home" | "finance" | "project" | "reports";
+export type AppSection = "dashboard" | "transactions" | "price-research" | "account";
 
 interface BottomNavProps {
   activeSection: AppSection;
@@ -19,13 +19,13 @@ interface NavItemConfig {
 }
 
 const LEFT_ITEMS: NavItemConfig[] = [
-  { id: "home", label: "Home", icon: Home },
-  { id: "finance", label: "Transaksi", icon: ReceiptText },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "transactions", label: "Transaksi", icon: ReceiptText },
 ];
 
 const RIGHT_ITEMS: NavItemConfig[] = [
-  { id: "project", label: "Proyek", icon: HardHat },
-  { id: "reports", label: "Laporan", icon: BarChart3 },
+  { id: "price-research", label: "Riset Harga", icon: Tag },
+  { id: "account", label: "Akun", icon: User },
 ];
 
 export const BottomNav: React.FC<BottomNavProps> = ({
@@ -55,8 +55,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             style={{ backgroundColor: "var(--emerald-deep)" }}
           />
         )}
-        <Icon className="w-[21px] h-[21px]" />
-        <span className="text-[11px] font-semibold leading-none tracking-[0.005em]">
+        <Icon className="w-[20px] h-[20px]" />
+        <span className="text-[10.5px] sm:text-[11px] font-semibold leading-none tracking-[0.005em] whitespace-nowrap">
           {item.label}
         </span>
       </button>
@@ -69,7 +69,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       className="fixed bottom-0 left-0 right-0 z-40 md:bottom-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-full md:max-w-lg"
     >
       <div className="dash-bottom-nav md:dash-bottom-nav-pill md:rounded-2xl md:border-t md:pb-0">
-        <div className="max-w-lg mx-auto px-2 h-16 grid grid-cols-5 items-center relative">
+        <div className="max-w-lg mx-auto px-1.5 h-16 grid grid-cols-5 items-center relative">
           {LEFT_ITEMS.map(renderTab)}
 
           {/* Central Floating Quick Action Button (Deep Emerald + White Plus) */}
@@ -77,7 +77,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <button
               type="button"
               onClick={onOpenQuickActions}
-              aria-label="Aksi Cepat"
+              aria-label="Tambah Transaksi"
               aria-expanded={isQuickActionOpen}
               className="force-white -mt-6 w-14 h-14 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer select-none"
               style={{

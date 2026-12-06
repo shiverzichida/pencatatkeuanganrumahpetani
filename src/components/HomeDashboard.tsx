@@ -1,18 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
-import { ChevronRight, Check, Search } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ChevronRight, Check, Search, Download, ClipboardList } from "lucide-react";
 import { ExpenseItem } from "@/types/expense";
+import { SpendingPieChart } from "@/components/SpendingPieChart";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
+import { isInternalTransferExpense } from "@/lib/transactionMeta";
 import { formatDateDMonthY, formatRupiah } from "@/lib/utils";
 
 interface HomeDashboardProps {
+  expenses: ExpenseItem[];
   metrics: ProjectFinancialMetrics;
   onOpenSearch: () => void;
   onOpenCashAccounts: () => void;
   onOpenTransactions: (statusFilter?: "ALL" | "Lunas" | "Bon") => void;
-  onOpenWorkforce: () => void;
-  onOpenReports: () => void;
+  onOpenBudgetBreakdown: () => void;
+  onOpenLaborRecap: () => void;
+  onOpenProjectRecapPrint: () => void;
   onSelectTransaction: (item: ExpenseItem) => void;
   onMarkPaid: (item: ExpenseItem) => void;
   onAddNewExpense: () => void;
@@ -20,18 +24,25 @@ interface HomeDashboardProps {
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
+  expenses,
   metrics,
   onOpenSearch,
   onOpenCashAccounts,
   onOpenTransactions,
-  onOpenWorkforce,
-  onOpenReports,
+  onOpenBudgetBreakdown,
+  onOpenLaborRecap,
+  onOpenProjectRecapPrint,
   onSelectTransaction,
   onMarkPaid,
   onAddNewExpense,
   onRecordNextContractorWeek,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
+
+  const projectExpenses = useMemo(
+    () => expenses.filter((item) => !isInternalTransferExpense(item)),
+    [expenses]
+  );
 
   const {
     actualConstructionCost,
@@ -300,7 +311,77 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </button>
       </section>
 
-      {/* C. Recent Transactions (Latest 5) */}
+      {/* C. Laporan & Visualisasi Cepat (Merged from Laporan) */}
+      <section aria-label="Laporan dan Komposisi Biaya" className="space-y-3">
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenProjectRecapPrint}
+            className="dash-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 text-left transition-colors active:opacity-85 cursor-pointer"
+          >
+            <div
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "var(--emerald-soft)",
+                color: "var(--emerald-text)",
+              }}
+            >
+              <Download className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p
+                className="text-xs font-semibold truncate leading-snug"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Rekap Proyek
+              </p>
+              <p
+                className="text-[11px] font-normal truncate leading-snug"
+                style={{ color: "var(--text-muted)" }}
+              >
+                PNG &amp; PDF
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenLaborRecap}
+            className="dash-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 text-left transition-colors active:opacity-85 cursor-pointer"
+          >
+            <div
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "var(--amber-soft)",
+                color: "var(--amber-text)",
+              }}
+            >
+              <ClipboardList className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p
+                className="text-xs font-semibold truncate leading-snug"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Rekap Tukang
+              </p>
+              <p
+                className="text-[11px] font-normal truncate leading-snug"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Kuitansi KJ
+              </p>
+            </div>
+          </button>
+        </div>
+
+        <SpendingPieChart
+          expenses={projectExpenses}
+          onOpenBudgetBreakdown={onOpenBudgetBreakdown}
+        />
+      </section>
+
+      {/* D. Recent Transactions (Latest 5) */}
       <section aria-labelledby="home-recent-title" className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h3
@@ -429,23 +510,31 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </section>
 
-      {/* D. Budget by Category */}
+      {/* E. Budget by Category (Realisasi vs Anggaran) */}
       <section aria-labelledby="home-budget-category-title" className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h3
-            id="home-budget-category-title"
-            className="text-sm font-semibold tracking-[-0.01em] leading-snug"
-            style={{ color: "var(--text-primary)" }}
-          >
-            Anggaran per Kategori
-          </h3>
+          <div>
+            <h3
+              id="home-budget-category-title"
+              className="text-sm font-semibold tracking-[-0.01em] leading-snug"
+              style={{ color: "var(--text-primary)" }}
+            >
+              Realisasi vs Anggaran
+            </h3>
+            <p
+              className="text-[11px] font-normal num-tabular leading-snug"
+              style={{ color: "var(--text-muted)" }}
+            >
+              RAB {formatRupiah(approvedBudget)} • Pesimis {formatRupiah(pessimisticBudget)}
+            </p>
+          </div>
           <button
             type="button"
-            onClick={onOpenReports}
-            className="text-xs font-semibold inline-flex items-center gap-0.5 py-1 cursor-pointer"
+            onClick={onOpenBudgetBreakdown}
+            className="text-xs font-semibold inline-flex items-center gap-0.5 py-1 cursor-pointer shrink-0"
             style={{ color: "var(--emerald-deep)" }}
           >
-            Laporan
+            Rincian
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -500,7 +589,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       className="flex items-center justify-between text-xs font-normal num-tabular leading-snug"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      <span>Anggaran {formatRupiah(cat.approvedBudget)}</span>
+                      <span>
+                        {cat.utilizationPercent}% • RAB {formatRupiah(cat.approvedBudget)}
+                      </span>
                       <span
                         className="font-medium"
                         style={{
@@ -716,7 +807,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onOpenWorkforce}
+                onClick={onOpenLaborRecap}
                 className="rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer border"
                 style={{
                   backgroundColor: "var(--bg-surface)",
