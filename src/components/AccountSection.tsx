@@ -17,10 +17,15 @@ import {
   Palette,
   RefreshCw,
   Sun,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  User as UserIcon,
 } from "lucide-react";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
 import { ReminderSettings } from "@/lib/reminder";
 import { AppColorPalette, PALETTE_PRESETS } from "@/lib/categoryColors";
+import { AuthSessionUser } from "@/lib/authAccounts";
 import { formatRupiah } from "@/lib/utils";
 
 interface AccountSectionProps {
@@ -31,6 +36,9 @@ interface AccountSectionProps {
   colorPalette: AppColorPalette;
   categoryCount: number;
   reminderSettings: ReminderSettings;
+  currentUser?: AuthSessionUser | null;
+  onOpenLogin?: () => void;
+  onLogout?: () => void;
   onRefreshSync: () => void;
   onOpenSettings: () => void;
   onToggleTheme: () => void;
@@ -53,6 +61,9 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
   colorPalette,
   categoryCount,
   reminderSettings,
+  currentUser = null,
+  onOpenLogin,
+  onLogout,
   onRefreshSync,
   onOpenSettings,
   onToggleTheme,
@@ -281,6 +292,88 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
         </div>
 
         <div className="lg:col-span-7 space-y-4">
+          {/* Status Akun & Hak Akses */}
+          <section aria-labelledby="account-auth-title" className="space-y-2">
+            <h3
+              id="account-auth-title"
+              className="text-xs font-semibold uppercase tracking-wide px-1"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Akun &amp; Hak Akses
+            </h3>
+
+            <div className="dash-card rounded-2xl p-4 flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: currentUser
+                      ? "var(--tile-mint-bg)"
+                      : "var(--tile-gold-bg)",
+                    color: currentUser
+                      ? "var(--tile-mint-text)"
+                      : "var(--tile-gold-text)",
+                  }}
+                >
+                  {currentUser ? (
+                    <ShieldCheck className="w-5 h-5" />
+                  ) : (
+                    <UserIcon className="w-5 h-5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p
+                    className="text-sm font-semibold truncate"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    {currentUser ? `Admin: ${currentUser.name}` : "Mode Tamu (Input Saja)"}
+                  </p>
+                  <p
+                    className="text-xs truncate mt-0.5"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {currentUser
+                      ? currentUser.email
+                      : "Bisa lihat ringkasan & tambah pengeluaran baru. Login Admin untuk edit/hapus & Uang Masuk."}
+                  </p>
+                </div>
+              </div>
+
+              {currentUser ? (
+                onLogout && (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--danger-soft)",
+                      borderColor: "var(--danger-border)",
+                      color: "var(--danger-text)",
+                    }}
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Keluar
+                  </button>
+                )
+              ) : (
+                onOpenLogin && (
+                  <button
+                    type="button"
+                    onClick={onOpenLogin}
+                    className="force-white shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--emerald-deep)",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    Login Admin
+                  </button>
+                )
+              )}
+            </div>
+          </section>
+
           {/* Proyek & Laporan */}
           <section aria-labelledby="account-project-tools-title" className="space-y-2">
         <h3

@@ -18,6 +18,7 @@ import {
   RotateCcw,
   User,
   Wallet,
+  Lock,
 } from "lucide-react";
 import {
   ExpenseItem,
@@ -85,6 +86,8 @@ interface FinanceSectionProps {
   onDeleteIncome: (id: string) => Promise<void>;
   onOpenReceiptImport: () => void;
   onOpenWhatsAppImport: () => void;
+  isAdmin?: boolean;
+  onRequestLogin?: (reason: string) => void;
 }
 
 export const FinanceSection: React.FC<FinanceSectionProps> = ({
@@ -110,6 +113,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
   onDeleteIncome,
   onOpenReceiptImport,
   onOpenWhatsAppImport,
+  isAdmin = true,
+  onRequestLogin,
 }) => {
   // Shared Top Controls (Search + Collapsible Filter/Date Panel)
   const [searchTerm, setSearchTerm] = useState(externalSearchTerm || "");
@@ -1031,7 +1036,11 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onTogglePaymentStatus(exp)}
-                                title="Klik untuk ubah status Lunas / Bon"
+                                title={
+                                  isAdmin
+                                    ? "Klik untuk ubah status Lunas / Bon"
+                                    : "Login Admin untuk ubah status"
+                                }
                                 className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer"
                                 style={{
                                   backgroundColor: isBon
@@ -1111,8 +1120,10 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                                 type="button"
                                 onClick={() => onEditExpense(exp)}
                                 aria-label={`Edit transaksi ${exp.itemName}`}
-                                title="Edit Transaksi"
-                                className="p-1.5 rounded-lg cursor-pointer"
+                                title={isAdmin ? "Edit Transaksi" : "Login Admin untuk Edit"}
+                                className={`p-1.5 rounded-lg cursor-pointer ${
+                                  !isAdmin ? "opacity-55" : ""
+                                }`}
                                 style={{ color: "var(--emerald-deep)" }}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -1120,6 +1131,12 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                               <button
                                 type="button"
                                 onClick={() => {
+                                  if (!isAdmin) {
+                                    onRequestLogin?.(
+                                      "Login Admin diperlukan untuk menghapus transaksi."
+                                    );
+                                    return;
+                                  }
                                   if (
                                     window.confirm(
                                       `Hapus pengeluaran "${exp.itemName}" (${formatRupiah(
@@ -1132,8 +1149,10 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                                 }}
                                 disabled={isLoading}
                                 aria-label={`Hapus transaksi ${exp.itemName}`}
-                                title="Hapus Transaksi"
-                                className="p-1.5 rounded-lg cursor-pointer disabled:opacity-50"
+                                title={isAdmin ? "Hapus Transaksi" : "Login Admin untuk Hapus"}
+                                className={`p-1.5 rounded-lg cursor-pointer disabled:opacity-50 ${
+                                  !isAdmin ? "opacity-55" : ""
+                                }`}
                                 style={{ color: "var(--danger-text)" }}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1156,7 +1175,49 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
          ===================================================================== */}
       {activeSubTab === "incomes" && (
         <div className="space-y-3">
-          {incomeDayGroups.length === 0 ? (
+          {!isAdmin ? (
+            <div className="dash-card rounded-2xl p-6 text-center space-y-3">
+              <div
+                className="w-11 h-11 rounded-2xl mx-auto flex items-center justify-center"
+                style={{
+                  backgroundColor: "var(--amber-soft)",
+                  color: "var(--amber-text)",
+                }}
+              >
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <p
+                  className="text-sm font-semibold"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  Akses Pemasukan Khusus Admin
+                </p>
+                <p
+                  className="text-xs font-normal max-w-sm mx-auto"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Riwayat dan input Uang Masuk dilindungi. Silakan login dengan akun Admin untuk melihat atau mencatat pemasukan.
+                </p>
+              </div>
+              {onRequestLogin && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onRequestLogin("Login Admin diperlukan untuk melihat & mencatat Uang Masuk.")
+                  }
+                  className="force-white inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--emerald-deep)",
+                    color: "#FFFFFF",
+                  }}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Masuk Admin
+                </button>
+              )}
+            </div>
+          ) : incomeDayGroups.length === 0 ? (
             <div className="dash-card rounded-2xl p-6 text-center space-y-2.5">
               <p
                 className="text-sm font-semibold"

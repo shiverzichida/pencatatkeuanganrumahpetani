@@ -80,6 +80,7 @@ interface ExpenseFormProps {
   prefillData?: ExpenseFormPrefill | null;
   isLoading: boolean;
   categories: string[];
+  defaultCreator?: string;
 }
 
 export const ExpenseForm: React.FC<ExpenseFormProps> = ({
@@ -94,6 +95,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
   prefillData,
   isLoading,
   categories,
+  defaultCreator,
 }) => {
   const [date, setDate] = useState<string>("");
   const [category, setCategory] = useState<string>("");
@@ -237,7 +239,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
         setUnitPrice(0);
         setPaymentStatus("Lunas");
         setAccount(DEFAULT_ACCOUNT);
-        setCreatedBy(DEFAULT_CREATOR);
+        setCreatedBy(defaultCreator || DEFAULT_CREATOR);
         setVendor("");
         setNotes("");
         setReceiptUrl("");
@@ -247,7 +249,7 @@ export const ExpenseForm: React.FC<ExpenseFormProps> = ({
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [editingExpense]);
+  }, [editingExpense, defaultCreator]);
 
   useEffect(() => {
     if (!prefillData) return;

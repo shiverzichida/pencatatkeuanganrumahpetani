@@ -19,6 +19,8 @@ import { FinanceSection, FinanceSubTab } from "@/components/FinanceSection";
 import { PriceResearchSection } from "@/components/PriceResearchSection";
 import { AccountSection } from "@/components/AccountSection";
 import { ProjectRecapPrintModal } from "@/components/ProjectRecapPrintModal";
+import { LoginModal } from "@/components/LoginModal";
+import { AuthSessionUser } from "@/lib/authAccounts";
 import {
   ExpenseItem,
   IncomeItem,
@@ -46,7 +48,7 @@ import {
   serializeExpenseForSheet,
   serializeIncomeForSheet,
 } from "@/lib/transactionMeta";
-import { Home, Settings, CheckCircle2, Bell, Clock, X, Plus } from "lucide-react";
+import { Home, Settings, CheckCircle2, Bell, Clock, X, Plus, LogIn, ShieldCheck } from "lucide-react";
 
 export const DEFAULT_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwIJPWHwKL36YxZ6mPNo6gS8Rwu_mBOxT5qoB5to0l0AJV4qZLrZWoo4QmbzYxXHRuU_w/exec";
@@ -112,6 +114,28 @@ export default function HomePage() {
   const [filterTrigger, setFilterTrigger] = useState<number>(0);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState<boolean>(false);
   const [isExpenseFormOpen, setIsExpenseFormOpen] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<AuthSessionUser | null>(null);
+  const [authConfigured, setAuthConfigured] = useState<boolean>(true);
+  const [isLoginOpen, setIsLoginOpen] = useState<boolean>(false);
+  const [loginPromptReason, setLoginPromptReason] = useState<string | null>(null);
+
+  const isAdmin = currentUser !== null;
+
+  const openLoginModal = useCallback((reason: string | null = null) => {
+    setLoginPromptReason(reason);
+    setIsLoginOpen(true);
+  }, []);
+
+  const requireAdmin = useCallback(
+    (reason: string, action: () => void) => {
+      if (isAdmin) {
+        action();
+        return;
+      }
+      openLoginModal(reason);
+    },
+    [isAdmin, openLoginModal]
+  );
 
   const showToast = (
     message: string,
@@ -144,7 +168,9 @@ export default function HomePage() {
     setIsLoading(true);
     setSyncStatus("syncing");
     try {
-      const res = await fetch(url);
+      const res = await fetch(`/api/sheets?scriptUrl=${encodeURIComponent(url)}`, {
+        cache: "no-store",
+      });
       const json = await res.json();
       if (json.status === "success" && Array.isArray(json.incomes)) {
         const normalizedIncomes: IncomeItem[] = json.incomes.map((inc: IncomeItem) =>
@@ -295,6 +321,16 @@ export default function HomePage() {
       if (savedUrl) {
         fetchSpreadsheetData(savedUrl);
       }
+
+      fetch("/api/auth/session", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((authData: { authenticated?: boolean; user?: AuthSessionUser | null; authConfigured?: boolean }) => {
+          setCurrentUser(authData.authenticated && authData.user ? authData.user : null);
+          setAuthConfigured(authData.authConfigured !== false);
+        })
+        .catch(() => {
+          setCurrentUser(null);
+        });
     }, 0);
 
     if ("serviceWorker" in navigator) {
@@ -443,7 +479,36 @@ export default function HomePage() {
     }, {});
   }, [expenses]);
 
+  const postToSheetsProxy = async (payload: Record<string, unknown>) => {
+    const res = await fetch("/api/sheets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scriptUrl,
+        ...payload,
+      }),
+    });
+    if (res.status === 401) {
+      openLoginModal("Sesi Admin berakhir atau belum login. Silakan login terlebih dahulu.");
+      throw new Error("ADMIN_REQUIRED");
+    }
+    return res;
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    setCurrentUser(null);
+    showToast("Keluar ke Mode Tamu.", "info");
+    if (scriptUrl) {
+      fetchSpreadsheetData(scriptUrl);
+    }
+  };
+
   const handleAddCategory = async (name: string) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk menambah kategori.");
+      return;
+    }
     const trimmed = name.trim();
     if (!trimmed) return;
     const next = Array.from(new Set([...customCategories, trimmed]));
@@ -460,11 +525,7 @@ export default function HomePage() {
 
     if (scriptUrl) {
       try {
-        await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "add_category", category: trimmed }),
-        });
+        await postToSheetsProxy({ action: "add_category", category: trimmed });
       } catch (err) {
         console.error("Gagal sinkronkan kategori ke Google Spreadsheet", err);
       }
@@ -472,6 +533,10 @@ export default function HomePage() {
   };
 
   const handleEditCategory = async (oldName: string, newName: string) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk mengubah kategori.");
+      return;
+    }
     const trimmedNew = newName.trim().replace(/\s+/g, " ");
     if (!trimmedNew || oldName === trimmedNew) return;
 
@@ -520,14 +585,10 @@ export default function HomePage() {
 
     if (scriptUrl) {
       try {
-        const res = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "edit_category",
-            oldCategory: oldName,
-            newCategory: trimmedNew,
-          }),
+        const res = await postToSheetsProxy({
+          action: "edit_category",
+          oldCategory: oldName,
+          newCategory: trimmedNew,
         });
         const json = await res.json().catch(() => null);
         if (!json || json.status !== "success") {
@@ -541,11 +602,7 @@ export default function HomePage() {
                     ? `[BON] ${updatedItem.notes || ""}`.trim()
                     : (updatedItem.notes || "").replace(/\[bon\]\s*/gi, "").trim(),
               };
-              return fetch(scriptUrl, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ action: "edit", data: cloudPayload }),
-              });
+              return postToSheetsProxy({ action: "edit", data: cloudPayload });
             })
           );
         }
@@ -556,6 +613,10 @@ export default function HomePage() {
   };
 
   const handleRemoveCategory = async (name: string) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk menghapus kategori.");
+      return;
+    }
     const next = customCategories.filter((c) => c !== name);
     setCustomCategories(next);
     localStorage.setItem("custom_categories", JSON.stringify(next));
@@ -571,11 +632,7 @@ export default function HomePage() {
 
     if (scriptUrl) {
       try {
-        await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "delete_category", category: name }),
-        });
+        await postToSheetsProxy({ action: "delete_category", category: name });
       } catch (err) {
         console.error("Gagal hapus kategori di Google Spreadsheet", err);
       }
@@ -598,11 +655,7 @@ export default function HomePage() {
     setIsLoading(true);
     try {
       const cloudPayload = serializeExpenseForSheet(expense);
-      await fetch(scriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "add", data: cloudPayload }),
-      });
+      await postToSheetsProxy({ action: "add", data: cloudPayload });
       setSyncStatus("synced");
     } catch (err) {
       console.error("Gagal kirim ke Google Spreadsheet", err);
@@ -672,11 +725,7 @@ export default function HomePage() {
       try {
         for (const exp of created) {
           const cloudPayload = serializeExpenseForSheet(exp);
-          await fetch(scriptUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "add", data: cloudPayload }),
-          });
+          await postToSheetsProxy({ action: "add", data: cloudPayload });
         }
         setSyncStatus("synced");
       } catch (err) {
@@ -689,6 +738,10 @@ export default function HomePage() {
   };
 
   const handleUpdateExpense = async (updatedExp: ExpenseItem) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk mengedit transaksi.");
+      return;
+    }
     const updatedList = expenses.map((item) =>
       item.id === updatedExp.id ? updatedExp : item
     );
@@ -701,27 +754,15 @@ export default function HomePage() {
       try {
         const cloudPayload = serializeExpenseForSheet(updatedExp);
 
-        const res = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "edit", data: cloudPayload }),
-        });
+        const res = await postToSheetsProxy({ action: "edit", data: cloudPayload });
         const resJson = await res.json().catch(() => null);
 
         if (!resJson || resJson.status === "error" || resJson.status === "not_found") {
           console.warn(
             "Script cloud belum mendukung 'edit' langsung. Menjalankan fallback delete + add..."
           );
-          await fetch(scriptUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "delete", id: updatedExp.id }),
-          });
-          await fetch(scriptUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "add", data: cloudPayload }),
-          });
+          await postToSheetsProxy({ action: "delete", id: updatedExp.id });
+          await postToSheetsProxy({ action: "add", data: cloudPayload });
         }
         setSyncStatus("synced");
       } catch (err) {
@@ -734,6 +775,10 @@ export default function HomePage() {
   };
 
   const handleDeleteExpense = async (id: string) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk menghapus transaksi.");
+      return;
+    }
     const updated = expenses.filter((e) => e.id !== id);
     setExpenses(updated);
     localStorage.setItem("local_expenses", JSON.stringify(updated));
@@ -747,11 +792,7 @@ export default function HomePage() {
     if (scriptUrl) {
       setIsLoading(true);
       try {
-        await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "delete", id }),
-        });
+        await postToSheetsProxy({ action: "delete", id });
         setSyncStatus("synced");
       } catch (err) {
         console.error("Gagal hapus di Google Spreadsheet", err);
@@ -762,6 +803,10 @@ export default function HomePage() {
   };
 
   const handleTogglePaymentStatus = async (item: ExpenseItem) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk mengubah status pembayaran.");
+      return;
+    }
     const nextStatus: "Lunas" | "Bon / Tempo" =
       item.paymentStatus === "Bon / Tempo" ? "Lunas" : "Bon / Tempo";
     await handleUpdateExpense({
@@ -774,8 +819,13 @@ export default function HomePage() {
   const handleAddIncome = async (
     newIncData: Omit<IncomeItem, "id" | "createdAt">
   ) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk menambah Uang Masuk.");
+      return;
+    }
     const newIncome: IncomeItem = {
       ...newIncData,
+      createdBy: newIncData.createdBy || currentUser?.name || "Nahel",
       id: "INC-" + new Date().getTime(),
       createdAt: new Date().toISOString(),
     };
@@ -787,13 +837,9 @@ export default function HomePage() {
     if (scriptUrl) {
       setIsLoading(true);
       try {
-        const res = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "add_income",
-            data: serializeIncomeForSheet(newIncome),
-          }),
+        const res = await postToSheetsProxy({
+          action: "add_income",
+          data: serializeIncomeForSheet(newIncome),
         });
         const json = await res.json().catch(() => null);
         if (json && json.status === "success") {
@@ -814,6 +860,10 @@ export default function HomePage() {
   };
 
   const handleUpdateIncome = async (updatedInc: IncomeItem) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk mengubah Uang Masuk.");
+      return;
+    }
     const updated = incomes.map((item) =>
       item.id === updatedInc.id ? updatedInc : item
     );
@@ -824,13 +874,9 @@ export default function HomePage() {
     if (scriptUrl) {
       setIsLoading(true);
       try {
-        const res = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "edit_income",
-            data: serializeIncomeForSheet(updatedInc),
-          }),
+        const res = await postToSheetsProxy({
+          action: "edit_income",
+          data: serializeIncomeForSheet(updatedInc),
         });
         const json = await res.json().catch(() => null);
         if (json && json.status === "success") {
@@ -846,6 +892,10 @@ export default function HomePage() {
   };
 
   const handleDeleteIncome = async (id: string) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk menghapus Uang Masuk.");
+      return;
+    }
     const updated = incomes.filter((item) => item.id !== id);
     setIncomes(updated);
     localStorage.setItem("local_incomes", JSON.stringify(updated));
@@ -854,11 +904,7 @@ export default function HomePage() {
     if (scriptUrl) {
       setIsLoading(true);
       try {
-        const res = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "delete_income", id }),
-        });
+        const res = await postToSheetsProxy({ action: "delete_income", id });
         const json = await res.json().catch(() => null);
         if (json && json.status === "success") {
           setSyncStatus("synced");
@@ -872,6 +918,10 @@ export default function HomePage() {
   };
 
   const handleSaveScriptUrl = (url: string) => {
+    if (!isAdmin) {
+      openLoginModal("Login Admin diperlukan untuk mengubah URL Google Sheets.");
+      return;
+    }
     setScriptUrl(url);
     localStorage.setItem("gapps_script_url", url);
     if (url) {
@@ -1050,7 +1100,41 @@ export default function HomePage() {
 
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => openLoginModal(null)}
+              aria-label={isAdmin ? `Login sebagai ${currentUser?.name}` : "Login Admin"}
+              title={
+                isAdmin
+                  ? `Login sebagai ${currentUser?.name} (${currentUser?.email})`
+                  : "Login Admin (Edit, Hapus, Uang Masuk & Pengaturan)"
+              }
+              className="h-10 px-2.5 sm:px-3 rounded-xl flex items-center gap-1.5 text-xs font-semibold transition-colors active:opacity-80 cursor-pointer border"
+              style={{
+                backgroundColor: isAdmin ? "var(--tile-mint-bg)" : "var(--bg-surface)",
+                borderColor: isAdmin ? "var(--tile-mint-border)" : "var(--border-subtle)",
+                color: isAdmin ? "var(--tile-mint-text)" : "var(--text-primary)",
+              }}
+            >
+              {isAdmin ? (
+                <>
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">{currentUser?.name}</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">Login</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                requireAdmin(
+                  "Login Admin diperlukan untuk membuka Pengaturan & Google Sheets.",
+                  () => setIsSettingsOpen(true)
+                )
+              }
               aria-label="Pengaturan & Integrasi"
               title="Pengaturan & Integrasi"
               className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-80 cursor-pointer border"
@@ -1149,10 +1233,15 @@ export default function HomePage() {
             onOpenProjectRecapPrint={() => setIsProjectRecapPrintOpen(true)}
             onMarkPaid={handleTogglePaymentStatus}
             onAddNewExpense={() => openExpenseForm()}
-            onAddNewIncome={() => {
-              setEditingIncome(null);
-              setIsIncomeOpen(true);
-            }}
+            onAddNewIncome={() =>
+              requireAdmin(
+                "Login Admin diperlukan untuk mengakses & mencatat Uang Masuk.",
+                () => {
+                  setEditingIncome(null);
+                  setIsIncomeOpen(true);
+                }
+              )
+            }
             onRecordNextContractorWeek={handleRecordContractorWeek}
           />
         )}
@@ -1173,24 +1262,36 @@ export default function HomePage() {
             externalDateTo={transactionDateTo}
             filterTrigger={filterTrigger}
             onAddExpense={() => openExpenseForm()}
-            onEditExpense={(item) => {
-              setPrefillData(null);
-              setEditingExpense(item);
-              setIsExpenseFormOpen(true);
-            }}
+            onEditExpense={(item) =>
+              requireAdmin(
+                "Login Admin diperlukan untuk mengedit transaksi.",
+                () => {
+                  setPrefillData(null);
+                  setEditingExpense(item);
+                  setIsExpenseFormOpen(true);
+                }
+              )
+            }
             onDuplicateExpense={handleDuplicateExpense}
             onDeleteExpense={handleDeleteExpense}
             onTogglePaymentStatus={handleTogglePaymentStatus}
-            onOpenIncomeModal={(item) => {
-              setEditingIncome(item || null);
-              setIsIncomeOpen(true);
-            }}
+            onOpenIncomeModal={(item) =>
+              requireAdmin(
+                "Login Admin diperlukan untuk mengakses & mencatat Uang Masuk.",
+                () => {
+                  setEditingIncome(item || null);
+                  setIsIncomeOpen(true);
+                }
+              )
+            }
             onDeleteIncome={handleDeleteIncome}
             onOpenReceiptImport={() => {
               setReceiptInitialImage(null);
               setIsReceiptImportOpen(true);
             }}
             onOpenWhatsAppImport={() => setIsWhatsAppImportOpen(true)}
+            isAdmin={isAdmin}
+            onRequestLogin={(reason) => openLoginModal(reason)}
           />
         )}
 
@@ -1213,11 +1314,24 @@ export default function HomePage() {
             colorPalette={colorPalette}
             categoryCount={categories.length}
             reminderSettings={reminderSettings}
+            currentUser={currentUser}
+            onOpenLogin={() => openLoginModal(null)}
+            onLogout={handleLogout}
             onRefreshSync={() => fetchSpreadsheetData(scriptUrl)}
-            onOpenSettings={() => setIsSettingsOpen(true)}
+            onOpenSettings={() =>
+              requireAdmin(
+                "Login Admin diperlukan untuk membuka Pengaturan & Google Sheets.",
+                () => setIsSettingsOpen(true)
+              )
+            }
             onToggleTheme={toggleTheme}
             onSelectColorPalette={handleSelectColorPalette}
-            onOpenCategories={() => setIsCategoriesOpen(true)}
+            onOpenCategories={() =>
+              requireAdmin(
+                "Login Admin diperlukan untuk mengelola Kategori.",
+                () => setIsCategoriesOpen(true)
+              )
+            }
             onOpenReminder={() => setIsReminderOpen(true)}
             onOpenLaborRecap={() => setIsLaborRecapOpen(true)}
             onOpenProjectRecapPrint={() => setIsProjectRecapPrintOpen(true)}
@@ -1248,10 +1362,15 @@ export default function HomePage() {
         isOpen={isQuickActionOpen}
         onClose={() => setIsQuickActionOpen(false)}
         onAddExpense={() => openExpenseForm()}
-        onAddIncome={() => {
-          setEditingIncome(null);
-          setIsIncomeOpen(true);
-        }}
+        onAddIncome={() =>
+          requireAdmin(
+            "Login Admin diperlukan untuk mencatat Uang Masuk.",
+            () => {
+              setEditingIncome(null);
+              setIsIncomeOpen(true);
+            }
+          )
+        }
       />
 
       {/* Expense Form Sheet / Modal (reuses existing ExpenseForm component) */}
@@ -1317,6 +1436,7 @@ export default function HomePage() {
                 prefillData={prefillData}
                 isLoading={isLoading}
                 categories={categories}
+                defaultCreator={currentUser?.name}
               />
             </div>
           </div>
@@ -1470,6 +1590,23 @@ export default function HomePage() {
           onClose={() => setRecapReceiptItem(null)}
         />
       )}
+
+      <LoginModal
+        isOpen={isLoginOpen}
+        onClose={() => {
+          setIsLoginOpen(false);
+          setLoginPromptReason(null);
+        }}
+        promptReason={loginPromptReason}
+        authConfigured={authConfigured}
+        onLoginSuccess={(user) => {
+          setCurrentUser(user);
+          showToast(`✓ Login sebagai ${user.name} (${user.email})`);
+          if (scriptUrl) {
+            fetchSpreadsheetData(scriptUrl);
+          }
+        }}
+      />
     </div>
   );
 }
