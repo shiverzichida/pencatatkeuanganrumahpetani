@@ -383,8 +383,11 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
         </div>
       </div>
 
-      {/* Compact Colorful Summary Bento Strip */}
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Desktop 2-Column Layout: Left Controls/Summary + Right Price Comparison Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+          {/* Compact Colorful Summary Bento Strip */}
+          <div className="grid grid-cols-2 gap-2.5">
         <div
           className="rounded-2xl p-3.5 border"
           style={{
@@ -749,8 +752,10 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
           Riwayat Beli ({purchaseHistory.length})
         </button>
       </div>
+        </div>
 
-      {/* TAB 1: Daftar Riset (Comparison Cards) */}
+        <div className="lg:col-span-8 space-y-3">
+          {/* TAB 1: Daftar Riset (Comparison Cards) */}
       {activeTab === "quotes" && (
         <div className="space-y-3">
           {quoteGroups.length === 0 ? (
@@ -1106,6 +1111,8 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
           )}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

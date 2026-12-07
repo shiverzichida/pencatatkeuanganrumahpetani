@@ -13,7 +13,7 @@ import { ReminderModal } from "@/components/ReminderModal";
 import { WhatsAppImportModal } from "@/components/WhatsAppImportModal";
 import { ReceiptImportModal } from "@/components/ReceiptImportModal";
 import { HomeDashboard } from "@/components/HomeDashboard";
-import { BottomNav, AppSection } from "@/components/BottomNav";
+import { BottomNav, AppSection, NAV_ITEMS } from "@/components/BottomNav";
 import { QuickActionSheet } from "@/components/QuickActionSheet";
 import { FinanceSection, FinanceSubTab } from "@/components/FinanceSection";
 import { PriceResearchSection } from "@/components/PriceResearchSection";
@@ -46,7 +46,7 @@ import {
   serializeExpenseForSheet,
   serializeIncomeForSheet,
 } from "@/lib/transactionMeta";
-import { Home, Settings, CheckCircle2, Bell, Clock, X } from "lucide-react";
+import { Home, Settings, CheckCircle2, Bell, Clock, X, Plus } from "lucide-react";
 
 export const DEFAULT_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwIJPWHwKL36YxZ6mPNo6gS8Rwu_mBOxT5qoB5to0l0AJV4qZLrZWoo4QmbzYxXHRuU_w/exec";
@@ -912,7 +912,7 @@ export default function HomePage() {
     <div
       data-theme={theme}
       data-palette={colorPalette}
-      className="app-shell min-h-[100dvh] pb-28 md:pb-32 font-sans antialiased"
+      className="app-shell min-h-[100dvh] pb-28 lg:pb-10 font-sans antialiased"
     >
       {/* Floating Global Toast Notification */}
       {toast && (
@@ -944,9 +944,9 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Simplified Compact Header */}
+      {/* Responsive Top Header (Mobile Compact + Desktop Full Navigation) */}
       <header className="sticky top-0 z-30 dash-header">
-        <div className="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className="force-white w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
@@ -973,7 +973,55 @@ export default function HomePage() {
             </div>
           </div>
 
+          {/* Desktop Navigation Bar */}
+          <nav
+            aria-label="Navigasi Desktop"
+            className="hidden lg:flex items-center gap-1 rounded-full p-1 border"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+            }}
+          >
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: isActive ? "var(--nav-active-bg)" : "transparent",
+                    color: isActive ? "var(--nav-active-fg)" : "var(--text-secondary)",
+                  }}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsQuickActionOpen((prev) => !prev)}
+              aria-expanded={isQuickActionOpen}
+              className="hidden lg:inline-flex items-center gap-1.5 rounded-xl px-3.5 h-10 text-xs font-semibold cursor-pointer transition-transform active:scale-95"
+              style={{
+                backgroundColor: "var(--fab-bg)",
+                color: "var(--fab-fg)",
+              }}
+            >
+              <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+              <span>Catat</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setIsReminderOpen(true)}
@@ -1019,7 +1067,7 @@ export default function HomePage() {
       </header>
 
       {/* Main Content Container */}
-      <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 space-y-4 lg:space-y-6">
         {/* Compact Reminder Banner (only when active & due) */}
         {isReminderBannerVisible && (
           <section

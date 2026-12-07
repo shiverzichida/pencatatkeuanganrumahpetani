@@ -28,6 +28,8 @@ const RIGHT_ITEMS: NavItemConfig[] = [
   { id: "account", label: "Akun", icon: User },
 ];
 
+export const NAV_ITEMS: NavItemConfig[] = [...LEFT_ITEMS, ...RIGHT_ITEMS];
+
 export const BottomNav: React.FC<BottomNavProps> = ({
   activeSection,
   onSelectSection,
@@ -60,7 +62,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Navigasi Utama"
-      className="fixed bottom-0 left-0 right-0 z-40 px-2.5 pb-2.5 sm:pb-4 pointer-events-none"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-2.5 pb-2.5 sm:pb-4 pointer-events-none"
       style={{
         paddingBottom: "max(0.65rem, env(safe-area-inset-bottom, 0px))",
       }}

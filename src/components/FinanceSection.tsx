@@ -425,8 +425,11 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
         </div>
       </div>
 
-      {/* 2. Total Transaction Summary Card */}
-      <section
+      {/* Desktop 2-Column Workspace (Sticky Left Controls + Wide Right Ledger) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+          {/* 2. Total Transaction Summary Card */}
+          <section
         aria-label="Ringkasan Total Transaksi"
         className="dash-hero-emerald rounded-3xl p-4 space-y-3.5"
       >
@@ -782,8 +785,10 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
           </span>
         </button>
       </div>
+        </div>
 
-      {/* Slim Active Filter Result Summary (only when searching/filtering) */}
+        <div className="lg:col-span-8 space-y-3">
+          {/* Slim Active Filter Result Summary (only when searching/filtering) */}
       {isFilteringActive && (
         <div
           className="dash-sage-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
@@ -1403,6 +1408,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
           )}
         </div>
       )}
+        </div>
+      </div>
 
       {/* Receipt Image Preview Modal */}
       {activeReceiptImage && (

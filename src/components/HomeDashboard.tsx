@@ -81,8 +81,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   );
 
   return (
-    <div className="space-y-4">
-      {/* A. Project Financial Summary — Primary Vibrant Focal Card */}
+    <div className="space-y-4 lg:space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-5 space-y-4">
+          {/* A. Project Financial Summary — Primary Vibrant Focal Card */}
       <section
         aria-label="Ringkasan Keuangan Proyek"
         className="dash-hero-emerald rounded-3xl p-4 sm:p-5"
@@ -413,13 +415,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </button>
       </section>
+        </div>
 
-      {/* D. Komposisi Pengeluaran (Donut Chart + Rincian RAB & Rincian LRA) */}
-      <SpendingPieChart
-        expenses={projectExpenses}
-        onOpenBudgetBreakdown={onOpenBudgetBreakdown}
-        onOpenLraReport={onOpenProjectRecapPrint}
-      />
+        {/* D. Komposisi Pengeluaran (Donut Chart + Rincian RAB & Rincian LRA) */}
+        <div className="lg:col-span-7">
+          <SpendingPieChart
+            expenses={projectExpenses}
+            onOpenBudgetBreakdown={onOpenBudgetBreakdown}
+            onOpenLraReport={onOpenProjectRecapPrint}
+          />
+        </div>
+      </div>
 
       {/* E. Upcoming Payments */}
       <section aria-labelledby="home-upcoming-title" className="space-y-2.5">
@@ -434,7 +440,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
 
         <div
-          className="dash-card rounded-2xl divide-y overflow-hidden"
+          className="dash-card rounded-2xl divide-y lg:divide-y-0 lg:divide-x lg:grid lg:grid-cols-3 overflow-hidden"
           style={{ borderColor: "var(--border-subtle)" }}
         >
           {/* 1. Outstanding Invoices (Bon / Tempo) */}

@@ -109,8 +109,11 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
         </p>
       </div>
 
-      {/* Project Profile Card */}
-      <section
+      {/* Desktop 2-Column Layout: Profile & Theme (Left) + Tools & Settings (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+        <div className="lg:col-span-5 space-y-4">
+          {/* Project Profile Card */}
+          <section
         aria-label="Profil Proyek"
         className="dash-hero-emerald rounded-3xl p-4 sm:p-5 space-y-3.5"
       >
@@ -275,9 +278,11 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
           })}
         </div>
       </section>
+        </div>
 
-      {/* Proyek & Laporan */}
-      <section aria-labelledby="account-project-tools-title" className="space-y-2">
+        <div className="lg:col-span-7 space-y-4">
+          {/* Proyek & Laporan */}
+          <section aria-labelledby="account-project-tools-title" className="space-y-2">
         <h3
           id="account-project-tools-title"
           className="text-xs font-semibold uppercase tracking-wide px-1"
@@ -678,6 +683,8 @@ export const AccountSection: React.FC<AccountSectionProps> = ({
           </button>
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 };
