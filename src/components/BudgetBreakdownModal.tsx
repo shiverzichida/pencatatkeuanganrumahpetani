@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { AlertTriangle, X, Layers } from "lucide-react";
+import { CategoryIconBox, getCategoryVisual } from "@/components/CategoryIcon";
 import { formatRupiah } from "@/lib/utils";
 import { BudgetCategory, ExpenseItem } from "@/types/expense";
 
@@ -89,45 +90,48 @@ export const BudgetBreakdownModal: React.FC<BudgetBreakdownModalProps> = ({
               Belum ada kategori budget yang terdaftar.
             </p>
           ) : (
-            spendingByCategory.map((cat) => (
+            spendingByCategory.map((cat) => {
+              const visual = getCategoryVisual(cat.category);
+              return (
               <div key={cat.category} className="space-y-1.5 group">
-                <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="font-medium text-slate-200 truncate pr-2 group-hover:text-white transition-colors flex items-center gap-1.5">
-                    {cat.isCategoryDanger ? (
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse shrink-0" />
-                    ) : cat.isCategoryWarning ? (
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                    ) : null}
-                    <span className="truncate">{cat.category}</span>
-                    {cat.category === "Jasa Tukang Borongan" && onOpenLaborRecap && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onClose();
-                          onOpenLaborRecap();
-                        }}
-                        className="ml-1 shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 transition-colors cursor-pointer"
-                      >
-                        Rekap KJ →
-                      </button>
-                    )}
-                  </span>
-                  <span className="text-slate-400 flex-shrink-0 text-right num-tabular">
-                    <span className="font-semibold text-white">{formatRupiah(cat.spent)}</span>
-                    <span className="text-slate-500 text-[11px]"> / {formatRupiah(cat.budget)}</span>
-                  </span>
+                <div className="flex items-start justify-between text-xs sm:text-sm gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <CategoryIconBox category={cat.category} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-slate-200 truncate group-hover:text-white transition-colors leading-snug">
+                        {cat.category}
+                      </p>
+                      <p className="text-[11px] text-slate-400 num-tabular leading-snug">
+                        <span className="font-semibold text-white">{formatRupiah(cat.spent)}</span>
+                        <span className="text-slate-500"> / {formatRupiah(cat.budget)}</span>
+                      </p>
+                    </div>
+                  </div>
+                  {cat.category === "Jasa Tukang Borongan" && onOpenLaborRecap && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onClose();
+                        onOpenLaborRecap();
+                      }}
+                      className="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 transition-colors cursor-pointer"
+                    >
+                      Rekap KJ →
+                    </button>
+                  )}
                 </div>
                 <div className="w-full bg-slate-800/70 rounded-full h-2 overflow-hidden border border-white/5">
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      cat.isCategoryDanger
-                        ? "bg-rose-500"
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${Math.min(cat.percent, 100)}%`,
+                      backgroundColor: cat.isCategoryDanger
+                        ? "#E11D48"
                         : cat.percent > 80
-                        ? "bg-amber-500"
-                        : "bg-indigo-500"
-                    }`}
-                    style={{ width: `${Math.min(cat.percent, 100)}%` }}
+                        ? "#F59E0B"
+                        : visual.accent,
+                    }}
                   />
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-slate-400 num-tabular">
@@ -143,7 +147,8 @@ export const BudgetBreakdownModal: React.FC<BudgetBreakdownModalProps> = ({
                   )}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
 

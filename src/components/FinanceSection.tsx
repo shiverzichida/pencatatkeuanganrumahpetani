@@ -26,7 +26,7 @@ import {
 } from "@/types/expense";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { ProjectFinancialMetrics } from "@/lib/projectMetrics";
-import { getCategoryColorVars } from "@/lib/categoryColors";
+import { CategoryPill } from "@/components/CategoryIcon";
 import {
   DEFAULT_ACCOUNT,
   DEFAULT_CREATOR,
@@ -962,7 +962,6 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                     {group.items.map((exp) => {
                       const isBon = exp.paymentStatus === "Bon / Tempo";
                       const isTransfer = isInternalTransferExpense(exp);
-                      const catColor = getCategoryColorVars(exp.category);
                       return (
                         <li
                           key={exp.id}
@@ -972,22 +971,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full truncate max-w-[200px]"
-                                  style={{
-                                    backgroundColor: catColor.bg,
-                                    color: catColor.text,
-                                  }}
-                                >
-                                  <span
-                                    aria-hidden="true"
-                                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                                    style={{ backgroundColor: catColor.dot }}
-                                  />
-                                  <span className="truncate">
-                                    {exp.category || "Tanpa Kategori"}
-                                  </span>
-                                </span>
+                                <CategoryPill category={exp.category} />
                                 {isTransfer && (
                                   <span
                                     className="text-[10px] font-medium px-2 py-0.5 rounded-full"
@@ -1288,7 +1272,6 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                       const statusLabel = inc.paymentStatus || "Diterima";
                       const isPending = statusLabel === "Tertunda";
                       const isTransfer = isInternalTransferIncome(inc);
-                      const catColor = getCategoryColorVars(categoryLabel);
 
                       return (
                         <li
@@ -1299,20 +1282,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-                                  style={{
-                                    backgroundColor: catColor.bg,
-                                    color: catColor.text,
-                                  }}
-                                >
-                                  <span
-                                    aria-hidden="true"
-                                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                                    style={{ backgroundColor: catColor.dot }}
-                                  />
-                                  <span>{categoryLabel}</span>
-                                </span>
+                                <CategoryPill category={categoryLabel} />
                                 {isTransfer && (
                                   <span
                                     className="text-[10px] font-medium px-2 py-0.5 rounded-full"

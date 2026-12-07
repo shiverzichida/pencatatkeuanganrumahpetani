@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CategoryIconBox } from "@/components/CategoryIcon";
 
 interface CategoriesModalProps {
   isOpen: boolean;
@@ -254,8 +255,9 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                     </div>
                   ) : (
                     <div className="flex min-h-10 items-center justify-between gap-2">
-                      <div className="min-w-0 flex items-center gap-2">
-                        <span className="break-words">{category}</span>
+                      <div className="min-w-0 flex items-center gap-2.5">
+                        <CategoryIconBox category={category} size="sm" />
+                        <span className="break-words font-medium">{category}</span>
                         {usedCount > 0 && (
                           <span className="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-400 border border-white/10">
                             {usedCount}

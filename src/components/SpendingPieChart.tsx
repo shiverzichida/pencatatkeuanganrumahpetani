@@ -2,10 +2,9 @@
 
 import React from "react";
 import { FileBarChart2, Layers } from "lucide-react";
+import { CategoryIconBox, getCategoryVisual } from "@/components/CategoryIcon";
 import { formatRupiah } from "@/lib/utils";
 import { ExpenseItem } from "@/types/expense";
-
-const SEGMENT_COLORS = ["#237227", "#FFAA00", "#0284C7", "#E11D48", "#7C3AED", "#519A66", "#EA580C", "#0D9488", "#FFD786"];
 
 interface SpendingPieChartProps {
   expenses: ExpenseItem[];
@@ -28,7 +27,13 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({
   const slices = rows.map(([category, amount], index) => {
     const start = (rows.slice(0, index).reduce((sum, [, value]) => sum + value, 0) / total) * 100;
     const end = start + (amount / total) * 100;
-    return { category, amount, color: SEGMENT_COLORS[index % SEGMENT_COLORS.length], start, end };
+    return {
+      category,
+      amount,
+      color: getCategoryVisual(category).accent,
+      start,
+      end,
+    };
   });
   const background = total > 0
     ? `conic-gradient(${slices.map((slice) => `${slice.color} ${slice.start}% ${slice.end}%`).join(", ")})`
@@ -139,11 +144,7 @@ export const SpendingPieChart: React.FC<SpendingPieChartProps> = ({
                   className="flex min-w-0 items-center gap-2"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: slice.color }}
-                    aria-hidden="true"
-                  />
+                  <CategoryIconBox category={slice.category} size="xs" />
                   <span className="truncate font-medium">{slice.category}</span>
                 </span>
                 <span className="shrink-0 text-right num-tabular flex items-center gap-1.5">

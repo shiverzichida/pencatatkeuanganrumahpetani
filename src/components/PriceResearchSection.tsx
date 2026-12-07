@@ -16,7 +16,7 @@ import {
 import { ExpenseItem } from "@/types/expense";
 import { ExpenseFormPrefill } from "@/components/ExpenseForm";
 import { isInternalTransferExpense } from "@/lib/transactionMeta";
-import { getCategoryColorVars } from "@/lib/categoryColors";
+import { CategoryIconBox, getCategoryVisual } from "@/components/CategoryIcon";
 import { formatDateDMonthY, formatRupiah, getTodayDateInput } from "@/lib/utils";
 
 const STORAGE_KEY = "local_price_research";
@@ -799,7 +799,7 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
             </div>
           ) : (
             quoteGroups.map((group) => {
-              const catColor = getCategoryColorVars(group.category);
+              const catColor = getCategoryVisual(group.category);
               return (
               <section
                 key={group.key}
@@ -812,19 +812,30 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
                     borderColor: catColor.border,
                   }}
                 >
-                  <div className="min-w-0">
-                    <h3
-                      className="text-[13px] font-semibold truncate leading-snug"
-                      style={{ color: catColor.text }}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        color: catColor.accent,
+                      }}
                     >
-                      {group.displayName}
-                    </h3>
-                    <p
-                      className="text-[11px] font-normal truncate mt-0.5"
-                      style={{ color: catColor.sub }}
-                    >
-                      {group.category} • {group.items.length} toko
-                    </p>
+                      <catColor.icon className="w-4 h-4" strokeWidth={2.2} />
+                    </span>
+                    <div className="min-w-0">
+                      <h3
+                        className="text-[13px] font-semibold truncate leading-snug"
+                        style={{ color: catColor.text }}
+                      >
+                        {group.displayName}
+                      </h3>
+                      <p
+                        className="text-[11px] font-normal truncate mt-0.5"
+                        style={{ color: catColor.sub }}
+                      >
+                        {group.category} • {group.items.length} toko
+                      </p>
+                    </div>
                   </div>
 
                   {group.savings > 0 && (
@@ -1004,20 +1015,23 @@ export const PriceResearchSection: React.FC<PriceResearchSectionProps> = ({
                       style={{ borderColor: "var(--border-subtle)" }}
                     >
                       <div className="flex items-start justify-between gap-2.5">
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className="text-[13px] font-semibold truncate leading-snug"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            {item.itemName}
-                          </p>
-                          <p
-                            className="text-xs font-normal truncate mt-0.5"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            {item.category}
-                            {item.latestVendor ? ` • ${item.latestVendor}` : ""}
-                          </p>
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <CategoryIconBox category={item.category} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className="text-[13px] font-semibold truncate leading-snug"
+                              style={{ color: "var(--text-primary)" }}
+                            >
+                              {item.itemName}
+                            </p>
+                            <p
+                              className="text-xs font-normal truncate mt-0.5"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {item.category}
+                              {item.latestVendor ? ` • ${item.latestVendor}` : ""}
+                            </p>
+                          </div>
                         </div>
 
                         <div className="text-right shrink-0">
